@@ -218,11 +218,10 @@
   const card = document.querySelector("[data-soundcard]");
   if (card) {
     card.hidden = false;
-    const toggle = card.querySelector("[data-sound-toggle]");
-    const paint = () => { toggle.textContent = store.get() ? "Sound is on. Tap to turn off" : "Sound is off. Tap to turn on"; };
-    toggle.addEventListener("click", () => { store.set(!store.get()); paint(); unlock(); });
+    const toggle = card.querySelector("[data-sound-switch]");
+    toggle.checked = !!store.get();
+    toggle.addEventListener("change", () => { store.set(toggle.checked); unlock(); });
     card.querySelector("[data-sound-test]").addEventListener("click", () => { unlock(); preview(); });
-    paint();
   }
 
   const done = make("p", "flash", "");

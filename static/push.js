@@ -3,14 +3,12 @@
   const card = document.getElementById("push");
   if (!card) return;
   const status = card.querySelector("[data-status]");
-  const on = card.querySelector("[data-turn=on]");
-  const off = card.querySelector("[data-turn=off]");
-  const test = card.querySelector("[data-test]");
+  const toggle = card.querySelector("[data-push-switch]");
 
   const say = text => { status.textContent = text; };
   const show = isOn => {
-    on.hidden = isOn;
-    off.hidden = test.hidden = !isOn;
+    toggle.disabled = false;
+    toggle.checked = isOn;
     say(isOn ? "On for this device." : "Off for this device.");
   };
   const post = async (path, data) => {
@@ -42,13 +40,8 @@
     show(card.dataset.on === "1" && !!sub && sameKey(sub) && Notification.permission === "granted");
   }).catch(() => say("Notifications could not start. Reload the page."));
 
-  const busy = async (button, work) => {
-    button.disabled = true;
-    try { await work(); } catch (e) { say(e.message); }
-    button.disabled = false;
-  };
-  on.addEventListener("click", () => busy(on, async () => {
-    if (await Notification.requestPermission() !== "granted") return say(blocked);
+  const turnOn = async () => {
+    if (await Notification.requestPermission() !== "granted") { toggle.checked = false; return say(blocked); }
     say("Turning on…");
     let sub = await worker.pushManager.getSubscription();
     if (sub && !sameKey(sub)) { await sub.unsubscribe(); sub = null; }
@@ -59,15 +52,17 @@
     }
     await post("/push/subscribe", { endpoint: sub.endpoint });
     show(true);
-  }));
-  off.addEventListener("click", () => busy(off, async () => {
+  };
+  const turnOff = async () => {
     await post("/push/unsubscribe", {});
     const sub = await worker.pushManager.getSubscription();
     if (sub) await sub.unsubscribe();
     show(false);
-  }));
-  test.addEventListener("click", () => busy(test, async () => {
-    say("Sending…");
-    say((await post("/push/test", {})).message);
-  }));
+  };
+  toggle.addEventListener("change", async () => {
+    const wanted = toggle.checked;
+    toggle.disabled = true;
+    try { await (wanted ? turnOn() : turnOff()); } catch (e) { toggle.checked = !wanted; say(e.message); }
+    if (Notification.permission !== "denied") toggle.disabled = false;
+  });
 })();

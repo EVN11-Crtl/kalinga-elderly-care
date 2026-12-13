@@ -110,6 +110,24 @@ def register(app, h):
     def notification_count():
         return {"unread": unread(), "waiting": waiting()}
 
+    @app.route("/notifications/latest")
+    @h.need()
+    def notification_latest():
+        row = h.one("SELECT kind, url, text FROM notifications WHERE user_id=? AND read_at IS NULL "
+                    "ORDER BY id DESC LIMIT 1", g.user["id"])
+        if not row:
+            return {"title": "", "body": "", "url": "/notifications"}
+        text = row["text"] or ""
+        if text.startswith("Time to take your medicine"):
+            return {"title": "Time to take your medicine", "body": "Tap to answer.", "url": "/reminders", "dose": True}
+        if text.startswith("You may have missed"):
+            return {"title": "You may have missed a dose", "body": "Tap to see it.", "url": "/reminders"}
+        titles = {"prescription": "Prescription update", "lab": "Laboratory result update",
+                  "certificate": "Medical certificate update", "chat": "Health chat update",
+                  "erx": "e-Prescription update"}
+        return {"title": titles.get(row["kind"], "New update from Kalinga"), "body": "Tap to open.",
+                "url": row["url"] or "/notifications"}
+
     @app.post("/notifications/read")
     @h.need()
     def notifications_read():

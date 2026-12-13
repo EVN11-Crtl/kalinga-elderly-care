@@ -48,13 +48,13 @@ class PushTest(PortalBase):
             self.app.preprocess_request()
             notify.send(self.app.extensions["push"], ids, "x", url="/history")
 
-    def test_the_card_is_on_the_account_page(self):
-        page = self.a.get("/account").get_data(as_text=True)
+    def test_the_switch_is_on_the_settings_page(self):
+        page = self.a.get("/settings").get_data(as_text=True)
         self.assertIn('id="push"', page)
         self.assertIn('data-on="0"', page)
         self.assertIn("/static/push.js", page)
         self.assertEqual(self.subscribe(self.a).status_code, 200)
-        self.assertIn('data-on="1"', self.a.get("/account").get_data(as_text=True))
+        self.assertIn('data-on="1"', self.a.get("/settings").get_data(as_text=True))
 
     def test_only_real_push_services_are_accepted(self):
         for bad in ("http://fcm.googleapis.com/x", "https://127.0.0.1/x", "https://evil.example/x",
@@ -83,7 +83,7 @@ class PushTest(PortalBase):
         self.assertEqual((args[0], kwargs["data"], kwargs["allow_redirects"]), (PHONE, b"", False))
         found = re.fullmatch(r"vapid t=([\w-]+)\.([\w-]+)\.([\w-]+), k=([\w-]+)", kwargs["headers"]["Authorization"])
         head, claims, signature, key = found.groups()
-        self.assertIn(f'data-key="{key}"', self.a.get("/account").get_data(as_text=True))
+        self.assertIn(f'data-key="{key}"', self.a.get("/settings").get_data(as_text=True))
         public = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), raw(key))
         sig = raw(signature)
         public.verify(encode_dss_signature(int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:], "big")),

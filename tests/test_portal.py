@@ -942,7 +942,7 @@ class NavigationTest(PortalBase):
         for c in (self.admin, self.doc, self.a):
             nav = c.get("/").data.split(b'<nav aria-label="Main">')[1].split(b"</nav>")[0]
             links = re.findall(rb'<a [^>]*href="([^"]+)"', nav)
-            self.assertEqual(links[-2:], [b"/notifications", b"/account"])
+            self.assertEqual(links[-3:], [b"/notifications", b"/settings", b"/account"])
             self.assertNotEqual(links[0], b"/notifications")
 
 

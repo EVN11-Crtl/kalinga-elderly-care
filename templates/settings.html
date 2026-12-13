@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% from "_alerts.html" import card %}{% from "_ui.html" import icon %}{% block title %}Settings{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='push.js') }}" defer></script>{% endblock %}
+{% block body %}
+<h1>Settings</h1>
+<p class="muted">Choose how Kalinga alerts you on this device.</p>
+<section class="card settings" aria-label="Notifications">
+  <h2>Notifications</h2>
+  {% set push = push_state() %}
+  {% if push %}<div class="setting" id="push" data-key="{{ push.key }}" data-on="{{ 1 if push.on else 0 }}" data-csrf="{{ csrf_token() }}">
+    <div class="setting-text"><b id="push-label">Phone notifications</b>
+      <small>A message and sound when something needs you, even when Kalinga is closed. It shows no names or health details.</small>
+      <small data-status role="status">Checking this device…</small></div>
+    <label class="switch"><input type="checkbox" role="switch" data-push-switch aria-labelledby="push-label" disabled><span class="track" aria-hidden="true"></span></label>
+  </div>{% else %}<p class="muted">Phone notifications are not set up on this server yet.</p>{% endif %}
+  <div class="setting" data-soundcard hidden>
+    <div class="setting-text"><b id="sound-label">Alarm sound</b>
+      <small>The medicine alarm rings while Kalinga is open on this device. Turn the phone volume up.</small>
+      <button type="button" class="linkish" data-sound-test>Hear the alarm</button></div>
+    <label class="switch"><input type="checkbox" role="switch" data-sound-switch aria-labelledby="sound-label"><span class="track" aria-hidden="true"></span></label>
+  </div>
+</section>
+<section class="card settings" aria-label="Account and privacy">
+  <h2>Account and privacy</h2>
+  <ul class="settings-links">
+    <li><a href="{{ url_for('account') }}">{{ icon('user') }} Account details</a></li>
+    {% if user.role not in ['admin', 'doctor', 'nurse'] %}<li><a href="{{ url_for('my_data') }}">{{ icon('list') }} My data</a></li>{% endif %}
+    <li><a href="{{ url_for('privacy') }}">{{ icon('shield') }} Privacy Notice</a></li>
+    <li><a href="{{ url_for('terms') }}">{{ icon('list') }} Terms of Use</a></li>
+    <li><a href="{{ url_for('report_problem', **{'from': request.path}) }}">{{ icon('alert') }} Report a problem</a></li>
+  </ul>
+</section>
+{% if user.role == 'admin' %}<section class="settings-checks" aria-label="System checks">
+  <h2>System checks</h2>
+  {% for a in checks %}{{ card(a) }}{% else %}<p class="notice good">All set. Nothing needs your attention here.</p>{% endfor %}
+</section>{% endif %}
+{% endblock %}

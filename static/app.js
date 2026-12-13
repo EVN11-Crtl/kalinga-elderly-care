@@ -289,7 +289,6 @@ document.addEventListener("click", (event) => {
   const layer = document.querySelector("[data-popup]");
   if (!layer) return;
   const card = layer.querySelector(".popup");
-  const ok = layer.querySelector("[data-popup-close]");
   const before = document.activeElement;
   let timer = 0;
   const close = () => {
@@ -300,13 +299,12 @@ document.addEventListener("click", (event) => {
   };
   const keys = (event) => {
     if (event.key === "Escape" || event.key === "Enter") { event.preventDefault(); close(); }
-    if (event.key === "Tab") { event.preventDefault(); ok.focus(); }
+    if (event.key === "Tab") { event.preventDefault(); card.focus(); }
   };
   layer.hidden = false;
-  ok.focus({ preventScroll: true });
+  card.focus({ preventScroll: true });
   document.addEventListener("keydown", keys);
-  ok.addEventListener("click", close);
-  layer.addEventListener("click", (event) => { if (!card.contains(event.target)) close(); });
+  layer.addEventListener("click", close);
   if (layer.dataset.tone !== "bad") timer = setTimeout(close, 9000);
 })();
 (function () {

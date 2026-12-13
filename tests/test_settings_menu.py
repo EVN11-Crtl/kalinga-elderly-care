@@ -81,18 +81,50 @@ class SettingsMenuTest(unittest.TestCase):
         self.assertIn("showModal", script)
         self.assertNotIn("createOscillator", script)
 
-    def test_service_worker_rings_for_doses_without_health_details(self):
-        r = self.lola.get("/sw.js")
-        text = r.get_data(as_text=True)
-        self.assertIn("/reminders/alarms", text)
+    def test_service_worker_names_the_kind_of_update_without_health_details(self):
+        text = self.lola.get("/sw.js").get_data(as_text=True)
+        self.assertIn("/notifications/latest", text)
         self.assertIn("requireInteraction", text)
         self.assertNotIn("medicine:", text)
 
-    def test_reminders_page_offers_phone_notifications(self):
-        html = self.lola.get("/reminders").get_data(as_text=True)
-        self.assertIn("push.js", html)
-        self.assertIn("phone is locked", html)
+    def test_latest_notification_gives_a_headline_not_names(self):
+        r = self.lola.get("/notifications/latest")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json()["title"], "")
 
+    def test_settings_page_has_switches_and_no_test_button(self):
+        for c in (self.lola, self.admin):
+            html = c.get("/settings").get_data(as_text=True)
+            self.assertIn("push.js", html)
+            self.assertIn("data-push-switch", html)
+            self.assertNotIn("Send a test", html)
+            self.assertIn("Account and privacy", html)
+        self.assertIn("data-sound-switch", self.lola.get("/settings").get_data(as_text=True))
+        self.assertIn("System checks", self.admin.get("/settings").get_data(as_text=True))
+        self.assertNotIn("System checks", self.lola.get("/settings").get_data(as_text=True))
+
+    def test_reminders_page_points_to_settings_instead_of_cards(self):
+        html = self.lola.get("/reminders").get_data(as_text=True)
+        self.assertNotIn("data-soundcard", html)
+        self.assertNotIn('id="push"', html)
+        self.assertIn('href="/settings"', html)
+
+    def test_popup_and_toast_sit_outside_the_page_container(self):
+        html = self.lola.get("/").get_data(as_text=True)
+        self.assertGreater(html.index('id="toast"'), html.index("</main>"))
+        page_end = html.index("</footer>")
+        self.assertGreater(html.index('id="toast"'), page_end)
+
+    def test_setup_notices_move_from_dashboard_to_settings(self):
+        dash = self.admin.get("/").get_data(as_text=True)
+        self.assertNotIn("Privacy details are not filled in", dash)
+        self.assertIn("Privacy details are not filled in", self.admin.get("/settings").get_data(as_text=True))
+        self.assertIn("Privacy details are not filled in", self.admin.get("/admin/alerts").get_data(as_text=True))
+
+    def test_medicine_today_card_has_no_clock_chip(self):
+        html = self.admin.get("/").get_data(as_text=True)
+        head = html.split("Medicine reminders today", 1)[0][-200:]
+        self.assertNotIn('class="chip"', head)
 
 if __name__ == "__main__":
     unittest.main()

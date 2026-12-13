@@ -77,12 +77,13 @@
     {% endif %}
     <hr>
     {{ bell('wide') }}
+    {{ item('settings', 'Settings', 'gear', extra='wide') }}
     {{ item('account', 'Account', 'user', extra='wide') }}
   </nav>{% endif %}{% endset %}
   {% if patient %}{{ mainnav }}{% endif %}
   <div class="panel">
     {% if not patient %}{{ mainnav }}{% endif %}
-    {% if patient and not pending %}<div class="plinks">{{ item('history', 'History', 'clock') }}{{ item('account', 'Account', 'user') }}</div>{% endif %}
+    {% if not pending %}<div class="plinks">{% if patient %}{{ item('history', 'History', 'clock') }}{% endif %}{{ item('settings', 'Settings', 'gear') }}{% if patient %}{{ item('account', 'Account', 'user') }}{% endif %}</div>{% endif %}
     <a class="me" href="{{ url_for('verify_email_page' if pending else 'account') }}"><i aria-hidden="true">{% if user.has_photo %}<img src="{{ url_for('photo', uid=user.id, s='small') }}" alt="" width="38" height="38">{% else %}{{ user.name[:1]|upper }}{% endif %}</i><span>{{ user.name }}<small>{{ user.role }}</small></span></a>
     <form class="logout" method="post" action="{{ url_for('logout') }}" data-loading="Signing out…"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="signout">Sign out</button></form>
   </div>
@@ -91,7 +92,6 @@
 {% endif %}
 <div class="page">
 <main>
-  <a id="toast" role="status" href="{{ url_for('notifications') if user else '#' }}" hidden>New update. Open notifications</a>
   {% if user and request.endpoint not in ['home', 'verify_email_page'] %}{% set ep = request.endpoint %}{% set lists = {'prescription': ('prescription', 'prescriptions'), 'lab': ('lab', 'labs'), 'cert': ('certificate', 'certs')} %}
   {% if ep in lists %}{% set back = url_for(lists[ep][1]) if patient else url_for('submissions', kind=lists[ep][0]) %}
   {% elif ep == 'erx_view' %}{% set back = url_for('erx_list') %}
@@ -112,6 +112,11 @@
   <p class="back"><a class="button secondary small" href="{{ back }}">← Back</a></p>{% endif %}
   {% block body %}{% endblock %}
 </main>
+
+<footer><span class="wm">Kalinga Elderly Care</span> · Linked by Care · Records are confidential (RA 10173) · <a href="{{ url_for('privacy') }}">Privacy Notice</a> · <a href="{{ url_for('terms') }}">Terms of Use</a>{% if user and not pending and request.endpoint != 'report_problem' %} · <a href="{{ url_for('report_problem', **{'from': request.path}) }}">Report a problem</a>{% endif %}</footer>
+
+</div>
+<a id="toast" role="status" href="{{ url_for('notifications') if user else '#' }}" hidden>New update. Open notifications</a>
 {% set flashes = get_flashed_messages() %}
 {% if flashes %}{% set bad = flashes|join(' ')|flashbad %}
 <div class="popup-layer" data-popup data-tone="{{ 'bad' if bad else 'good' }}" hidden>
@@ -119,13 +124,10 @@
     <span class="popup-icon" aria-hidden="true"></span>
     <h2 id="popup-title">{{ 'Please check this' if bad else 'Done' }}</h2>
     <div id="popup-body">{% for m in flashes %}<p>{{ m }}</p>{% endfor %}</div>
-    <button type="button" class="popup-ok" data-popup-close>OK</button>
+    <p class="popup-hint">Tap anywhere to close</p>
   </div>
 </div>
 <noscript><style>.popup-layer[hidden]{display:grid!important}</style></noscript>{% endif %}
-<footer><span class="wm">Kalinga Elderly Care</span> · Linked by Care · Records are confidential (RA 10173) · <a href="{{ url_for('privacy') }}">Privacy Notice</a> · <a href="{{ url_for('terms') }}">Terms of Use</a>{% if user and not pending and request.endpoint != 'report_problem' %} · <a href="{{ url_for('report_problem', **{'from': request.path}) }}">Report a problem</a>{% endif %}</footer>
-
-</div>
 {% if not user and not notice_seen %}<form class="cookie" method="get" action="{{ url_for('cookies_ok') }}" role="region" aria-label="Cookies"><input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}"><p>Kalinga only uses the cookies it needs to keep you signed in and your account safe. There are no advertising or tracking cookies. <a href="{{ url_for('privacy') }}">Read more</a></p><button class="small">Got it</button></form>{% endif %}
 </body>
 </html>

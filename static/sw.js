@@ -1,6 +1,6 @@
 
 
-const CACHE = "kalinga-offline-60";
+const CACHE = "kalinga-offline-61";
 const KEEP = ["/static/offline.html", "/static/style.css", "/static/logo-sm.png"];
 
 self.addEventListener("install", event => {
@@ -17,18 +17,22 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("push", event => {
   event.waitUntil((async () => {
-    let dose = 0;
+    let info = {};
     try {
-      const resp = await fetch("/reminders/alarms", { cache: "no-store", credentials: "same-origin" });
-      if (resp.ok && !resp.redirected) dose = ((await resp.json()).alarms || []).length;
+      const stop = new AbortController();
+      const timer = setTimeout(() => stop.abort(), 4000);
+      const resp = await fetch("/notifications/latest", { cache: "no-store", credentials: "same-origin", signal: stop.signal });
+      clearTimeout(timer);
+      if (resp.ok && !resp.redirected) info = await resp.json();
     } catch (e) {}
-    const options = dose
-      ? { body: "It is time to take your medicine. Tap to answer.", tag: "kalinga-dose", requireInteraction: true,
-          vibrate: [300, 150, 300, 150, 600], data: { url: "/reminders" } }
-      : { body: "You have a new update. Open the portal to see it.", tag: "kalinga-update",
-          vibrate: [200, 100, 200], data: { url: "/notifications" } };
-    await self.registration.showNotification(dose ? "Time to take your medicine" : "Kalinga",
-      { ...options, icon: "/static/icon-192.png", badge: "/static/icon-192.png", renotify: true });
+    const dose = !!info.dose;
+    await self.registration.showNotification(info.title || "Kalinga", {
+      body: info.body || "You have a new update. Tap to open.",
+      icon: "/static/icon-192.png", badge: "/static/icon-192.png",
+      tag: dose ? "kalinga-dose" : "kalinga-update", renotify: true, requireInteraction: dose, silent: false,
+      vibrate: dose ? [300, 150, 300, 150, 600] : [200, 100, 200],
+      data: { url: info.url || "/notifications" }
+    });
   })());
 });
 

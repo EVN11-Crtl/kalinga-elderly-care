@@ -1,14 +1,7 @@
 {% extends "base.html" %}{% from "_ui.html" import icon %}{% from "_reminder.html" import today_row with context %}{% block title %}Reminders{% endblock %}
-{% block head %}<script src="{{ url_for('static', filename='push.js') }}" defer></script>{% endblock %}
 {% block body %}
-<div class="page-head"><div><h1>My Reminders</h1><p class="muted">Kalinga rings when it is time to take your medicine.</p></div>
+<div class="page-head"><div><h1>My Reminders</h1><p class="muted">Kalinga rings when it is time to take your medicine. Alarm and notification options are in <a href="{{ url_for('settings') }}">Settings</a>.</p></div>
 <div class="actions"><a class="button" href="{{ url_for('reminder_new') }}">{{ icon('alarm') }} Add a reminder</a><a class="button secondary" href="{{ url_for('prescriptions') }}">{{ icon('scan') }} Scan a prescription</a></div></div>
-
-<section class="card soundcard" data-soundcard hidden>
-  <div><h2>Alarm sound on this device</h2><p class="muted">The alarm rings while Kalinga is open, and keeps ringing if you switch to another app for a moment. Turn the phone sound up.</p></div>
-  <div class="actions"><button type="button" class="secondary" data-sound-toggle>Sound is on</button><button type="button" class="secondary" data-sound-test>Hear the alarm</button></div>
-</section>
-{% with push_lead="To hear the alarm when Kalinga is closed or your phone is locked, turn on notifications for this device. The message shows no names or health details." %}{% include "_push.html" %}{% endwith %}
 
 <h2>Today</h2>
 {% if items %}<ul class="doselist card">{% for i in items %}{{ today_row(i, false, '/reminders') }}{% endfor %}</ul>

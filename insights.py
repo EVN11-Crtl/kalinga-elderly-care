@@ -180,6 +180,8 @@ def register(app, h):
             found.append(alert("info", "Privacy details are not filled in",
                                "The Privacy Notice has no Data Protection Officer email or retention period yet "
                                "(PORTAL_DPO_EMAIL and PORTAL_RETENTION).", "privacy"))
+        for item in found:
+            item["setup"] = True
         return found
 
     def work_alerts(now):
@@ -228,7 +230,7 @@ def register(app, h):
         return render_template("alerts.html", items=alerts(True))
 
     def for_dashboard():
-        found = alerts(g.user["role"] == "admin")
+        found = [a for a in alerts(g.user["role"] == "admin") if not a.get("setup")]
         return {"items": found[:SHOWN_ON_DASHBOARD], "more": max(len(found) - SHOWN_ON_DASHBOARD, 0),
                 "serious": sum(1 for a in found if a["level"] != "info")}
 

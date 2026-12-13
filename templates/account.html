@@ -1,5 +1,4 @@
 {% extends "base.html" %}{% block title %}Account{% endblock %}
-{% block head %}<script src="{{ url_for('static', filename='push.js') }}" defer></script>{% endblock %}
 {% block body %}
 <h1>Account</h1>
 <div class="split account">
@@ -63,7 +62,7 @@
       <p class="muted">Email and text alerts are not set up on this portal. New items still show on the bell.</p>
     {% endif %}
   </form></details>
-  {% include '_push.html' %}
+
   <div class="card"><h2>My data</h2><p class="muted">Download a copy of your information, or ask for your account to be erased.</p><p><a class="button secondary" href="{{ url_for('my_data') }}">Open My data</a></p></div>
   {% include "_install.html" %}
 </div>

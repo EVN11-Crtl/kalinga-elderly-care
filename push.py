@@ -99,7 +99,7 @@ def register(app, h, store, session_digest):
     def deliver(device, endpoint, sender):
         try:
             status = requests.post(endpoint, data=b"", timeout=10, allow_redirects=False, headers={
-                "Authorization": signer.header(endpoint, sender), "TTL": "86400", "Urgency": "normal",
+                "Authorization": signer.header(endpoint, sender), "TTL": "86400", "Urgency": "high",
                 "Topic": "update"}).status_code
             if status in (404, 410):
                 forget(device)

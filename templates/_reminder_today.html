@@ -2,7 +2,7 @@
 {% set p = reminder_panel() %}{% set admin = user.role == 'admin' %}
 {% if p is not none %}
 <section class="card remtoday" aria-label="Medicine reminders">
-  <div class="card-head"><h2><span class="chip">{{ icon('alarm') }}</span> {{ 'Medicine reminders today' if admin else 'My medicine today' }}</h2>
+  <div class="card-head"><h2>{{ 'Medicine reminders today' if admin else 'My medicine today' }}</h2>
     <a class="button secondary small" href="{{ url_for('reminders_admin' if admin else 'reminders_page') }}">{{ 'Open Reminders' if admin else 'See all reminders' }}</a></div>
   {% if admin %}
   <div class="remcounts"><span class="rc due"><b>{{ p.counts.due + p.counts.snoozed }}</b> to take now</span><span class="rc missed"><b>{{ p.counts.missed }}</b> missed</span><span class="rc taken"><b>{{ p.counts.taken }}</b> taken</span><span class="rc upcoming"><b>{{ p.counts.upcoming }}</b> coming up</span></div>

@@ -42,6 +42,7 @@ import mydata
 import notify
 import outbox
 import passwordreset
+import devicesettings
 import publicpages
 import push
 import evaluation
@@ -661,6 +662,7 @@ def create_app(config=None):
     record.register(app, helpers)
     reminders.register(app, helpers)
     publicpages.register(app, helpers)
+    devicesettings.register(app, helpers)
     scheduler = maintenance.Scheduler(app, store)
     maintenance.register(app, helpers, box, scheduler)
     app.config["MAINTENANCE_ON"] = not (app.config.get("TESTING") or os.environ.get("PORTAL_NO_SCHEDULER"))
