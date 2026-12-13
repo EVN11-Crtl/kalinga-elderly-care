@@ -1,6 +1,7 @@
 {% macro icon(name) -%}
 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-{%- if name == 'bell' %}<path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/>
+{%- if name == 'dots' %}<path stroke-width="3.4" d="M12 5h.01M12 12h.01M12 19h.01"/>
+{%- elif name == 'bell' %}<path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/>
 {%- elif name == 'gear' %}<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>
 {%- elif name == 'spark' %}<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
 {%- elif name == 'check' %}<path d="M4 12l5 5L20 6"/>

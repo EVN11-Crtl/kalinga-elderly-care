@@ -63,15 +63,7 @@
       <p class="muted">Email and text alerts are not set up on this portal. New items still show on the bell.</p>
     {% endif %}
   </form></details>
-  {% set push = push_state() %}{% if push %}
-  <div class="card" id="push" data-key="{{ push.key }}" data-on="{{ 1 if push.on else 0 }}" data-csrf="{{ csrf_token() }}">
-    <h2>Notifications on this device</h2>
-    <p class="muted">Get a notification here when there is a new update, even while the portal is closed. It shows no names or health details.</p>
-    <p data-status role="status">Checking this device…</p>
-    <div class="actions"><button type="button" data-turn="on" hidden>Turn on notifications</button>
-    <button type="button" class="secondary" data-test hidden>Send a test</button>
-    <button type="button" class="secondary" data-turn="off" hidden>Turn off</button></div>
-  </div>{% endif %}
+  {% include '_push.html' %}
   <div class="card"><h2>My data</h2><p class="muted">Download a copy of your information, or ask for your account to be erased.</p><p><a class="button secondary" href="{{ url_for('my_data') }}">Open My data</a></p></div>
   {% include "_install.html" %}
 </div>

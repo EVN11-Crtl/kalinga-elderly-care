@@ -53,14 +53,13 @@ header nav a.on{background:rgba(255,255,255,.15);color:#fff;font-weight:700;box-
 header nav a.on .icon{color:var(--gold)}
 .logout{margin:0;padding:6px 10px 14px}
 .me{display:none}
-.menu-toggle,.menu-button{position:absolute;opacity:0;pointer-events:none}.menu-toggle{width:1px;height:1px;margin:0;padding:0;border:0}
+.menu-toggle{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;margin:0;padding:0;border:0}.scrim,.panel .plinks{display:none}.panel{display:contents}
 .quick{display:none}
 
 .count{display:inline-block;min-width:20px;text-align:center;flex:none;margin-left:auto;background:var(--gold);color:var(--navy);border-radius:var(--pill);font-size:11.5px;line-height:1;padding:4px 6px;font-weight:800;letter-spacing:0}
 .count[hidden]{display:none}
 .count.mark{margin:0 8px 0 0;vertical-align:1px}
 h2 .count.mark,strong .count.mark{margin:0 0 0 6px}
-.menu-button .count{display:none}
 
 main{max-width:1120px;margin:0 auto;padding:38px 36px 56px;min-height:86vh}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 18px 26px}
@@ -366,15 +365,9 @@ button.request{background:linear-gradient(180deg,#ecc46a,var(--gold));color:var(
   .app header{display:flex;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:5;box-shadow:0 10px 24px -18px rgba(13,55,64,.8)}
   .app .brand{padding:10px 14px;margin-right:auto}.brand small{display:none}.brand img{width:42px;height:42px}
   .logout{padding:0 8px 0 0}.signout{width:auto;font-size:13.5px}
-  .staff .menu-button{position:static;opacity:1;pointer-events:auto;order:2;margin:0 10px 0 0;padding:8px 13px;border:1px solid rgba(255,255,255,.35);border-radius:var(--r);cursor:pointer;font-weight:600}
-  .staff .menu-toggle:focus-visible+.menu-button{outline:3px solid var(--gold)}
-  .staff .menu-toggle:checked+.menu-button{background:rgba(255,255,255,.16)}
-  .staff .logout{order:1}
   .staff header nav{display:none;order:3;width:100%;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));padding:4px 10px 12px;max-height:70vh;overflow-y:auto}
   .staff header nav hr{display:none}
   .staff header nav a{gap:9px;padding-inline:10px;font-size:14px}
-  .staff .menu-toggle:checked~nav{display:grid}
-  .staff .menu-button .count:not([hidden]){display:inline-block;margin-left:6px}
 
   .patient header nav{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;flex-direction:row;gap:2px;padding:5px;border-radius:22px;background:rgba(11,48,56,.98);box-shadow:0 18px 34px -14px rgba(8,32,37,.75)}
   .patient header nav hr{display:none}
@@ -447,13 +440,13 @@ button.request{background:linear-gradient(180deg,#ecc46a,var(--gold));color:var(
 }
 @media(max-width:420px){.patient header nav{left:5px;right:5px;padding:4px;gap:0}.patient header nav a{font-size:10px;padding-inline:0}.msg{max-width:94%}}
 @media(max-width:380px){
-  .patient .brand span{font-size:13px}.patient .quick a{width:34px}.patient .quick{margin-right:0}.patient .logout{padding-right:4px}
+  .patient .brand span{font-size:13px}.patient .quick{margin-right:0}.patient .logout{padding-right:4px}
   .patient header nav{left:3px;right:3px}
   .hero{flex-wrap:wrap}.drop{padding:18px 10px}
   .hero .myqr{display:flex;align-items:center;gap:14px;width:100%;text-align:left}.hero .myqr img{width:68px;height:68px}
 }
 @media(max-width:340px){.patient header nav a{font-size:9.5px}.paths .tile strong{font-size:.86rem}}
-@media(max-width:360px){.app .brand{padding:9px 8px;gap:7px}.app .brand img{width:36px;height:36px}.staff .menu-button{margin-right:6px;padding:7px 9px}.signout{padding:8px 6px}.tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:360px){.app .brand{padding:9px 8px;gap:7px}.app .brand img{width:36px;height:36px}.signout{padding:8px 6px}.tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .paths{display:flex;flex-wrap:wrap}.paths>.tile{flex:1 1 200px;min-width:0}
 @media(max-width:700px){.paths>.tile{flex-basis:calc(50% - 5px)}}
@@ -685,8 +678,8 @@ footer{font-size:14px}
 .tiles.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .remstats .stat b{font-size:2.2rem}
 .remstats .due b{color:#b4472a}.remstats .missed b{color:var(--bad)}.remstats .taken b{color:var(--good)}
-.alarm{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:rgba(10,38,46,.88);overflow:auto}
-.alarm-card{width:min(100%,560px);background:#fff;border-radius:28px;padding:30px 26px;text-align:center;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);border-top:10px solid var(--gold);animation:ringpulse 1.6s ease-in-out infinite}
+.alarm{position:fixed;inset:0;z-index:1000;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;color:inherit;display:flex;padding:16px;background:rgba(10,38,46,.9);overflow:auto}.alarm::backdrop{background:transparent}.alarm:not([open]){display:none}
+.alarm-card{width:min(100%,560px);margin:auto;background:#fff;border-radius:28px;padding:30px 26px;text-align:center;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);border-top:10px solid var(--gold);animation:ringpulse 1.6s ease-in-out infinite}
 .alarm-kicker{font-size:1.15rem;font-weight:750;color:#b4472a;margin:0 0 4px}
 .alarm-time{font-size:3.4rem;font-weight:800;line-height:1.1;color:var(--navy);margin:0 0 8px}
 .alarm-card h2{font-size:1.9rem;margin:0 0 8px;color:var(--ink)}
@@ -943,3 +936,39 @@ input:user-invalid,select:user-invalid,textarea:user-invalid{border-color:var(--
 .card-head h2 a{display:inline-block;padding:10px 0}
 .reveal button{color:#1c5e61}
 .brand small,.auth-logo small{font-size:12px}
+
+.summary{margin-bottom:22px}
+section.card form+h2,.card form+h2{margin-top:30px}
+@media(max-width:960px){
+  .app header{flex-wrap:nowrap}
+  .app .brand{margin-right:auto;min-width:0}
+  .app header .quick{display:flex;align-items:center;gap:2px;margin:0 8px 0 4px}
+  .quick a,.quick .dots{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:#fff;cursor:pointer;transition:background .2s}
+  .quick .dots .icon{width:24px;height:24px}
+  .quick .dots>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .menu-toggle:checked~.quick .dots{background:rgba(255,255,255,.2);color:var(--gold)}
+  .menu-toggle:focus-visible~.quick .dots{outline:3px solid var(--gold);outline-offset:1px}
+  .panel{display:none}
+  .menu-toggle:checked~.panel{display:flex;flex-direction:column;gap:2px;position:absolute;top:calc(100% + 6px);left:10px;right:10px;max-height:calc(100dvh - 96px);overflow-y:auto;padding:8px;border-radius:22px;background:linear-gradient(180deg,#14505a,#0b3038);box-shadow:0 26px 46px -14px rgba(4,22,27,.85),0 0 0 1px rgba(255,255,255,.1);z-index:8;animation:panelin .18s var(--ease)}
+  .menu-toggle:checked~.scrim{display:block;position:fixed;inset:0;z-index:7;background:rgba(6,28,33,.42)}
+  .panel .me{display:flex;order:-1;gap:12px;align-items:center;padding:10px 12px 12px;margin:0 0 4px;color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.14);line-height:1.3}
+  .panel .me i{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.15);font-style:normal;font-weight:800;overflow:hidden;flex:none}
+  .panel .me i img{width:100%;height:100%;object-fit:cover}
+  .panel .me span{min-width:0;overflow:hidden;font-weight:700;font-size:15px;text-overflow:ellipsis;white-space:nowrap}
+  .panel .me small{display:block;font-weight:400;color:#adc6cc;text-transform:capitalize;font-size:12px}
+  .panel .plinks{display:flex;flex-direction:column;gap:2px;padding:2px 0}
+  .panel .plinks a{display:flex;gap:12px;align-items:center;min-height:48px;padding:8px 12px;border-radius:12px;color:#e3eef0;text-decoration:none;font-weight:500;font-size:15px}
+  .panel .plinks a.on{background:rgba(255,255,255,.15);color:#fff;font-weight:700}
+  .panel .plinks a.on .icon{color:var(--gold)}
+  .staff .panel nav{display:grid;order:0;position:static;width:auto;max-height:none;overflow:visible;padding:2px 0 6px;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+  .staff .panel nav a{min-height:44px;padding:8px 10px;font-size:14px}
+  .staff .panel nav .navgroup{grid-column:1/-1;margin:10px 8px 2px}
+  .panel nav a.wide,.panel nav hr{display:none}
+  .panel .logout{order:9;position:sticky;bottom:-8px;margin:4px -8px -8px;padding:8px 8px 8px;border-top:1px solid rgba(255,255,255,.14);background:#0b3038;border-radius:0 0 22px 22px}
+  .app header .brand,.app header .quick{position:relative;z-index:9}
+  .panel .signout{width:100%;min-height:48px;padding:8px 12px;font-size:15px;justify-content:center;font-weight:700;color:#ffd9cf;background:rgba(255,255,255,.07);border-radius:14px}
+  .patient .page{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){.app .brand{padding:9px 6px;gap:6px}.quick a,.quick .dots{width:40px;height:40px}.app header .quick{margin-right:4px}}
+@keyframes panelin{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.panel{animation:none!important}}

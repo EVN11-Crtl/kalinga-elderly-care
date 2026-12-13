@@ -1,0 +1,9 @@
+{% set push = push_state() %}{% if push %}
+  <div class="card" id="push" data-key="{{ push.key }}" data-on="{{ 1 if push.on else 0 }}" data-csrf="{{ csrf_token() }}">
+    <h2>Notifications on this device</h2>
+    <p class="muted">{{ push_lead|default('Get a notification here when there is a new update, even while the portal is closed. It shows no names or health details.') }}</p>
+    <p data-status role="status">Checking this device…</p>
+    <div class="actions"><button type="button" data-turn="on" hidden>Turn on notifications</button>
+    <button type="button" class="secondary" data-test hidden>Send a test</button>
+    <button type="button" class="secondary" data-turn="off" hidden>Turn off</button></div>
+  </div>{% endif %}

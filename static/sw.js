@@ -1,6 +1,6 @@
 
 
-const CACHE = "kalinga-offline-59";
+const CACHE = "kalinga-offline-60";
 const KEEP = ["/static/offline.html", "/static/style.css", "/static/logo-sm.png"];
 
 self.addEventListener("install", event => {
@@ -16,16 +16,34 @@ self.addEventListener("activate", event => {
 });
 
 self.addEventListener("push", event => {
-  event.waitUntil(self.registration.showNotification("Kalinga", {
-    body: "You have a new update. Open the portal to see it.",
-    icon: "/static/icon-192.png", tag: "kalinga-update", renotify: true,
-  }));
+  event.waitUntil((async () => {
+    let dose = 0;
+    try {
+      const resp = await fetch("/reminders/alarms", { cache: "no-store", credentials: "same-origin" });
+      if (resp.ok && !resp.redirected) dose = ((await resp.json()).alarms || []).length;
+    } catch (e) {}
+    const options = dose
+      ? { body: "It is time to take your medicine. Tap to answer.", tag: "kalinga-dose", requireInteraction: true,
+          vibrate: [300, 150, 300, 150, 600], data: { url: "/reminders" } }
+      : { body: "You have a new update. Open the portal to see it.", tag: "kalinga-update",
+          vibrate: [200, 100, 200], data: { url: "/notifications" } };
+    await self.registration.showNotification(dose ? "Time to take your medicine" : "Kalinga",
+      { ...options, icon: "/static/icon-192.png", badge: "/static/icon-192.png", renotify: true });
+  })());
 });
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-
-  event.waitUntil(self.clients.openWindow("/notifications"));
+  const target = (event.notification.data && event.notification.data.url) || "/notifications";
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    for (const client of list) {
+      if ("focus" in client) {
+        client.postMessage({ type: "ring" });
+        return client.focus().then(c => (c && c.navigate ? c.navigate(target).catch(() => c) : c));
+      }
+    }
+    return self.clients.openWindow(target);
+  }));
 });
 
 self.addEventListener("fetch", event => {

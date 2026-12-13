@@ -12,64 +12,87 @@
   let unlocked = false;
   let ringing = null;
   let overlay = null;
-  let beat = 0;
   let flash = 0;
   let timer = 0;
   let current = [];
   const baseTitle = document.title;
+  const vibrate = pattern => {
+    if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(pattern);
+  };
 
-  const context = () => {
+  const sound = () => {
     if (!audio) {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return null;
-      try { audio = new Ctx(); } catch (e) { return null; }
+      audio = new Audio(document.body.dataset.chime || "/static/chime.mp3");
+      audio.preload = "auto";
+      audio.loop = true;
     }
-    if (audio.state === "suspended") audio.resume().catch(() => {});
     return audio;
   };
 
   const unlock = () => {
-    const ctx = context();
-    if (ctx && ctx.state === "running") {
-      unlocked = true;
-      const hint = document.getElementById("alarm-hint");
-      if (hint) hint.hidden = true;
+    if (unlocked) return;
+    const el = sound();
+    el.muted = true;
+    const tried = el.play();
+    const settle = () => { el.pause(); el.currentTime = 0; el.muted = false; };
+    if (tried && tried.then) {
+      tried.then(() => { settle(); unlocked = true; const hint = document.getElementById("alarm-hint"); if (hint) hint.hidden = true; }).catch(() => { el.muted = false; });
     }
   };
   ["pointerdown", "keydown", "touchstart"].forEach(name => document.addEventListener(name, unlock, { passive: true }));
 
-  const beep = (at, freq, length) => {
-    const ctx = audio;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(0.35, at + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(at);
-    osc.stop(at + length + 0.05);
+  const mediaCard = on => {
+    if (!("mediaSession" in navigator)) return;
+    try {
+      if (on) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: "Time to take your medicine", artist: "Kalinga", artwork: [{ src: "/static/icon-192.png", sizes: "192x192", type: "image/png" }] });
+        navigator.mediaSession.playbackState = "playing";
+        ["pause", "stop"].forEach(action => navigator.mediaSession.setActionHandler(action, () => { if (audio) audio.pause(); }));
+      } else {
+        navigator.mediaSession.playbackState = "none";
+        navigator.mediaSession.metadata = null;
+      }
+    } catch (e) {}
   };
 
-  const chime = () => {
+  const startSound = () => {
     if (!store.get()) return;
-    const ctx = context();
-    if (!ctx || ctx.state !== "running") return;
-    const t = ctx.currentTime + 0.05;
-    beep(t, 880, 0.22); beep(t + 0.3, 1100, 0.22); beep(t + 0.6, 880, 0.22); beep(t + 0.9, 1100, 0.3);
+    const el = sound();
+    el.volume = 1;
+    const tried = el.play();
+    if (tried && tried.catch) tried.catch(() => {});
+    mediaCard(true);
   };
 
-  const ring = () => {
-    chime();
-    if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([400, 200, 400, 200, 400]);
+  const stopSound = () => {
+    if (audio) { audio.pause(); audio.currentTime = 0; }
+    mediaCard(false);
+  };
+
+  const preview = () => {
+    const el = sound();
+    el.loop = false;
+    el.currentTime = 0;
+    const tried = el.play();
+    if (tried && tried.catch) tried.catch(() => {});
+    clearTimeout(preview.stop);
+    preview.stop = setTimeout(() => { el.pause(); el.currentTime = 0; el.loop = true; }, 3200);
   };
 
   const stopRinging = () => {
-    clearInterval(beat); clearInterval(flash);
-    beat = flash = 0;
+    clearInterval(flash);
+    flash = 0;
     document.title = baseTitle;
-    if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(0);
+    stopSound();
+    vibrate(0);
+  };
+
+  const phoneAlert = () => {
+    if (!("Notification" in window) || Notification.permission !== "granted" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.ready.then(registration => registration.showNotification("Time to take your medicine", {
+      body: "Open Kalinga to answer.", icon: "/static/icon-192.png", badge: "/static/icon-192.png", tag: "kalinga-dose",
+      renotify: true, requireInteraction: true, vibrate: [300, 150, 300, 150, 600], data: { url: "/reminders" }
+    })).catch(() => {});
   };
 
   const make = (tag, cls, text) => {
@@ -92,7 +115,7 @@
   };
 
   const close = () => {
-    if (overlay) { overlay.remove(); overlay = null; }
+    if (overlay) { try { if (overlay.close) overlay.close(); } catch (e) {} overlay.remove(); overlay = null; }
     ringing = null;
     stopRinging();
     document.body.classList.remove("alarming");
@@ -122,9 +145,9 @@
     }
     close();
     ringing = alarm.id;
-    overlay = make("div", "alarm");
+    overlay = make("dialog", "alarm");
     overlay.setAttribute("role", "alertdialog");
-    overlay.setAttribute("aria-modal", "true");
+    overlay.addEventListener("cancel", event => event.preventDefault());
     overlay.setAttribute("aria-labelledby", "alarm-title");
     const card = make("div", "alarm-card");
     const asked = !!alarm.asked_by;
@@ -159,25 +182,26 @@
     card.append(make("p", "alarm-more", alarms.length > 1 ? `${alarms.length - 1} more medicine${alarms.length > 2 ? "s" : ""} after this one` : ""));
     const hint = make("button", "linklike", "Tap here to turn on the alarm sound");
     hint.type = "button"; hint.id = "alarm-hint"; hint.hidden = unlocked || !store.get();
-    hint.addEventListener("click", () => { unlock(); ring(); });
+    hint.addEventListener("click", () => { unlock(); startSound(); });
     card.append(hint);
     overlay.append(card);
+    const busy = document.getElementById("busy");
+    if (busy) busy.hidden = true;
     document.body.append(overlay);
+    if (overlay.showModal) { try { overlay.showModal(); } catch (e) { overlay.setAttribute("open", ""); } } else overlay.setAttribute("open", "");
     document.body.classList.add("alarming");
-    first.focus();
+    first.focus({ preventScroll: true });
     unlock();
-    ring();
-    beat = setInterval(ring, 6000);
+    startSound();
+    vibrate([300, 150, 300, 150, 600]);
     let on = false;
     flash = setInterval(() => { on = !on; document.title = on ? "⏰ Time for your medicine" : baseTitle; }, 1000);
-    if (document.hidden && "Notification" in window && Notification.permission === "granted") {
-      try { new Notification("Kalinga", { body: "It is time to take your medicine.", tag: "kalinga-dose", icon: "/static/icon-192.png" }); } catch (e) {}
-    }
+    if (document.hidden) phoneAlert();
   };
 
   const poll = async () => {
     clearTimeout(timer);
-    let wait = 40000;
+    let wait = 30000;
     try {
       const resp = await fetch(url, { cache: "no-store", credentials: "same-origin" });
       if (resp.status === 401 || resp.status === 403) return;
@@ -197,7 +221,7 @@
     const toggle = card.querySelector("[data-sound-toggle]");
     const paint = () => { toggle.textContent = store.get() ? "Sound is on. Tap to turn off" : "Sound is off. Tap to turn on"; };
     toggle.addEventListener("click", () => { store.set(!store.get()); paint(); unlock(); });
-    card.querySelector("[data-sound-test]").addEventListener("click", () => { unlock(); const was = store.get(); if (!was) store.set(true); chime(); if (!was) store.set(false); });
+    card.querySelector("[data-sound-test]").addEventListener("click", () => { unlock(); preview(); });
     paint();
   }
 
@@ -208,5 +232,8 @@
 
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
   window.addEventListener("focus", poll);
+  window.addEventListener("pageshow", poll);
+  window.addEventListener("online", poll);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", poll);
   poll();
 })();

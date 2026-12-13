@@ -148,7 +148,7 @@
 
   const bell = document.querySelector("[data-count-url]");
   if (bell) {
-    const badges = document.querySelectorAll(".bell .count, .menu-button .count");
+    const badges = document.querySelectorAll(".bell .count");
     let last = Number(badges[0].textContent) || 0;
     mark(last);
     setInterval(async () => {
@@ -222,6 +222,11 @@
     };
     setTimeout(check, 1500);
   }
+
+  const settings = document.getElementById("menu");
+  if (settings) document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && settings.checked) { settings.checked = false; const dots = document.querySelector(".quick .dots"); if (dots) dots.focus && dots.focus(); }
+  });
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   const install = document.querySelector(".install");

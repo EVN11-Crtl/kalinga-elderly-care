@@ -23,7 +23,7 @@
 </head>
 {% set patient = user and user.role not in ['admin', 'doctor', 'nurse'] %}
 {% set pending = patient and not user.email_ok %}
-<body class="{{ ('app patient' if patient else 'app staff') if user else 'guest' }} {% block bodyclass %}{% endblock %}"{% if user and alarm_on() %} data-alarm="{{ url_for('reminder_alarms') }}"{% endif %}>
+<body class="{{ ('app patient' if patient else 'app staff') if user else 'guest' }} {% block bodyclass %}{% endblock %}"{% if user and alarm_on() %} data-alarm="{{ url_for('reminder_alarms') }}" data-chime="{{ url_for('static', filename='chime.mp3') }}"{% endif %}>
 {% set waiting = waiting_counts() if user else {} %}
 {% macro item(endpoint, label, name, also=[], count_of='', extra='', kind='', short='') %}{% set here = (request.endpoint == endpoint and (not kind or (request.view_args or {}).get('kind') == kind)) or request.endpoint in also %}<a href="{{ url_for(endpoint, kind=kind) if kind else url_for(endpoint) }}" class="{{ extra }}{% if here %} on{% endif %}"{% if here %} aria-current="page"{% endif %}{% if short %} aria-label="{{ label }}"{% endif %}>{{ icon(name) }}{% if short %}<span class="long">{{ label }}</span><span class="short" aria-hidden="true">{{ short }}</span>{% else %}<span>{{ label }}</span>{% endif %}{% if count_of %}{% set n = waiting.get(count_of, 0) %}<b class="count navcount" data-waiting="{{ count_of }}" title="Not opened yet"{% if not n %} hidden{% endif %}>{{ n }}</b>{% endif %}</a>{% endmacro %}
 {% macro bell(extra='') %}{% set n = unread_count() %}<a class="bell {{ extra }}{% if request.endpoint == 'notifications' %} on{% endif %}" href="{{ url_for('notifications') }}" data-count-url="{{ url_for('notification_count') }}">{{ icon('bell') }}<span>Notifications</span><b class="count"{% if not n %} hidden{% endif %}>{{ n }}</b></a>{% endmacro %}
@@ -33,9 +33,9 @@
 {% if user %}
 <header>
   <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static', filename='logo-dark-sm.png') }}" width="40" height="40" alt=""><span><i class="wm">Kalinga</i><small>Linked by Care</small></span></a>
-  {% if not patient %}<input type="checkbox" id="menu" class="menu-toggle"><label for="menu" class="menu-button">☰ Menu <b class="count"{% if not unread_count() %} hidden{% endif %}>{{ unread_count() }}</b></label>{% endif %}
-  {% if patient and not pending %}<div class="quick">{{ item('history', 'History', 'clock') }}{{ bell() }}{{ item('account', 'Account', 'user') }}</div>{% endif %}
-  {% if not pending %}<nav aria-label="Main">
+  <input type="checkbox" id="menu" class="menu-toggle" aria-label="Settings menu">
+  <div class="quick">{% if not pending %}{{ bell() }}{% endif %}<label for="menu" class="dots" title="Settings">{{ icon('dots') }}<span>Settings</span></label></div>
+  {% set mainnav %}{% if not pending %}<nav aria-label="Main">
     {% if patient %}
       {{ item('home', 'Home', 'home', extra='t1') }}
       {{ item('reminders_page', 'Reminders', 'alarm', ['reminder_new', 'reminder_edit', 'reminder_from_scan'], short='Reminders', extra='t2') }}
@@ -78,9 +78,15 @@
     <hr>
     {{ bell('wide') }}
     {{ item('account', 'Account', 'user', extra='wide') }}
-  </nav>{% endif %}
-  <a class="me" href="{{ url_for('verify_email_page' if pending else 'account') }}"><i aria-hidden="true">{% if user.has_photo %}<img src="{{ url_for('photo', uid=user.id, s='small') }}" alt="" width="38" height="38">{% else %}{{ user.name[:1]|upper }}{% endif %}</i><span>{{ user.name }}<small>{{ user.role }}</small></span></a>
-  <form class="logout" method="post" action="{{ url_for('logout') }}" data-loading="Signing out…"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="signout">Sign out</button></form>
+  </nav>{% endif %}{% endset %}
+  {% if patient %}{{ mainnav }}{% endif %}
+  <div class="panel">
+    {% if not patient %}{{ mainnav }}{% endif %}
+    {% if patient and not pending %}<div class="plinks">{{ item('history', 'History', 'clock') }}{{ item('account', 'Account', 'user') }}</div>{% endif %}
+    <a class="me" href="{{ url_for('verify_email_page' if pending else 'account') }}"><i aria-hidden="true">{% if user.has_photo %}<img src="{{ url_for('photo', uid=user.id, s='small') }}" alt="" width="38" height="38">{% else %}{{ user.name[:1]|upper }}{% endif %}</i><span>{{ user.name }}<small>{{ user.role }}</small></span></a>
+    <form class="logout" method="post" action="{{ url_for('logout') }}" data-loading="Signing out…"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="signout">Sign out</button></form>
+  </div>
+  <label for="menu" class="scrim" aria-hidden="true"></label>
 </header>
 {% endif %}
 <div class="page">
