@@ -1,4 +1,14 @@
 {% from "_ui.html" import icon %}
+{% macro time_row(p, t, n) %}{% set h24 = t[:2]|int %}{% set m = t[3:5]|int %}
+<div class="timerow"><input type="hidden" name="{{ p }}time" value="{{ t }}" data-timeval>
+  <div class="clock" role="group" aria-label="Time {{ n }}">
+    <select data-h aria-label="Hour">{% for h in range(1, 13) %}<option value="{{ h }}"{% if (h24 % 12 or 12) == h %} selected{% endif %}>{{ h }}</option>{% endfor %}</select>
+    <span aria-hidden="true">:</span>
+    <select data-m aria-label="Minutes">{% for x in range(60) %}<option value="{{ '%02d' % x }}"{% if m == x %} selected{% endif %}>{{ '%02d' % x }}</option>{% endfor %}</select>
+    <select data-ap aria-label="AM or PM"><option value="AM"{% if h24 < 12 %} selected{% endif %}>AM</option><option value="PM"{% if h24 >= 12 %} selected{% endif %}>PM</option></select>
+  </div>
+  <button type="button" class="secondary small" data-remove-time>Remove</button></div>
+{% endmacro %}
 {% macro fields(c, p='') %}
 {% set picked = c.days.split(',') if c.days and c.days != 'daily' else [] %}
 <div class="remfields" data-remfields data-prefix="{{ p }}">
@@ -15,7 +25,7 @@
   <div class="remblock">
     <p class="steplabel" id="{{ p }}timeshead">3. What time of day?</p>
     <div class="timerows" data-times role="group" aria-labelledby="{{ p }}timeshead">
-      {% for t in c.times %}<div class="timerow"><input type="time" name="{{ p }}time" value="{{ t }}" required aria-label="Time {{ loop.index }}"><button type="button" class="secondary small" data-remove-time>Remove</button></div>{% endfor %}
+      {% for t in c.times %}{{ time_row(p, t, loop.index) }}{% endfor %}
     </div>
     <p class="actions"><button type="button" class="secondary" data-add-time>{{ icon('clock') }} Add another time</button></p>
     <div class="presets" aria-label="Quick choices"><span class="muted">Quick choices:</span>

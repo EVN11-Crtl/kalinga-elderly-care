@@ -28,6 +28,7 @@ ORDER = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
 def migrate(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS push_subs(digest TEXT PRIMARY KEY, endpoint TEXT NOT NULL, "
                  "user_id INTEGER NOT NULL REFERENCES users(id), sid TEXT, created TEXT)")
+    conn.execute("CREATE TABLE IF NOT EXISTS push_log(digest TEXT PRIMARY KEY, sent_at TEXT, status INTEGER, seen_at TEXT)")
 
 
 def allowed(endpoint):
@@ -96,6 +97,20 @@ def register(app, h, store, session_digest):
         finally:
             con.close()
 
+    def record(device, status):
+        con = store.connect()
+        try:
+            with con:
+                done = con.execute("UPDATE push_log SET sent_at=?, status=? WHERE digest=?",
+                                   (h.now(), status, device))
+                if not done.rowcount:
+                    con.execute("INSERT INTO push_log(digest, sent_at, status) VALUES(?,?,?)",
+                                (device, h.now(), status))
+        except Exception as e:
+            log.warning("Push result not saved: %s", type(e).__name__)
+        finally:
+            con.close()
+
     def deliver(device, endpoint, sender):
         try:
             status = requests.post(endpoint, data=b"", timeout=10, allow_redirects=False, headers={
@@ -105,7 +120,10 @@ def register(app, h, store, session_digest):
                 forget(device)
         except Exception as e:
             log.warning("Push not sent: %s", type(e).__name__)
+            record(device, 0)
             return 0
+        record(device, status)
+        log.info("Push to %s answered %s", urlsplit(endpoint).netloc, status)
         if not 200 <= status < 300:
             log.warning("Push refused by %s: %s", urlsplit(endpoint).netloc, status)
         return status

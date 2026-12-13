@@ -113,7 +113,9 @@ def register(app, h):
                 conn.execute(f"DELETE FROM notifications WHERE kind=? AND rid IN (SELECT id FROM {table} WHERE user_id=?)",
                              (kind, uid))
             conn.execute("DELETE FROM notifications WHERE kind='chat' AND rid IN (SELECT id FROM chats WHERE user_id=?)", (uid,))
-            for sql in ("DELETE FROM notifications WHERE user_id=?", "DELETE FROM push_subs WHERE user_id=?",
+            for sql in ("DELETE FROM notifications WHERE user_id=?",
+                        "DELETE FROM push_log WHERE digest IN (SELECT digest FROM push_subs WHERE user_id=?)",
+                        "DELETE FROM push_subs WHERE user_id=?",
                         "DELETE FROM sessions WHERE user_id=?", "DELETE FROM reset_tokens WHERE user_id=?",
                         "DELETE FROM email_tokens WHERE user_id=?", "DELETE FROM problem_reports WHERE user_id=?",
                         "DELETE FROM chat_messages WHERE chat_id IN (SELECT id FROM chats WHERE user_id=?)",

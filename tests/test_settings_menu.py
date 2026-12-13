@@ -126,5 +126,58 @@ class SettingsMenuTest(unittest.TestCase):
         head = html.split("Medicine reminders today", 1)[0][-200:]
         self.assertNotIn('class="chip"', head)
 
+    def test_calendar_file_carries_each_reminder_time_with_an_alarm(self):
+        self.post(self.lola, "/reminders/new", medicine="Losartan", dosage="50 mg", amount="1 tablet", every_day="1",
+                  time=["08:00", "20:00"], meal="after", start_date="2026-12-10", end_date="", instructions="")
+        self.assertIn("Download calendar alarms", self.lola.get("/settings").get_data(as_text=True))
+        r = self.lola.get("/reminders/calendar.ics")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("text/calendar", r.headers["Content-Type"])
+        text = r.get_data(as_text=True)
+        self.assertEqual(text.count("BEGIN:VEVENT"), 2)
+        self.assertEqual(text.count("BEGIN:VALARM"), 2)
+        self.assertIn("DTSTART:20261210T080000", text)
+        self.assertIn("DTSTART:20261210T200000", text)
+        self.assertIn("RRULE:FREQ=DAILY", text)
+        self.assertIn("Time to take your medicine: Losartan 50 mg", text)
+        self.assertNotIn("Lola", text)
+
+    def test_calendar_file_is_private_to_the_signed_in_person(self):
+        self.post(self.lola, "/reminders/new", medicine="Losartan", dosage="50 mg", amount="1 tablet", every_day="1",
+                  time=["08:00"], meal="", start_date="2026-12-10", end_date="", instructions="")
+        self.assertNotIn("Losartan", self.admin.get("/reminders/calendar.ics").get_data(as_text=True))
+        self.assertNotIn("Download calendar alarms", self.admin.get("/settings").get_data(as_text=True))
+        self.assertEqual(self.app.test_client().get("/reminders/calendar.ics").status_code, 302)
+
+    def test_long_calendar_lines_are_folded(self):
+        import devicesettings
+        folded = devicesettings.fold("SUMMARY:" + "x" * 200)
+        self.assertTrue(all(len(line) <= 75 for line in folded.split("\r\n")))
+
+
+    def test_reminder_form_uses_a_12_hour_picker_and_never_the_24_hour_input(self):
+        html = self.lola.get("/reminders/new").get_data(as_text=True)
+        self.assertNotIn('type="time"', html)
+        self.assertIn('data-timeval', html)
+        self.assertIn('<option value="AM" selected>AM</option>', html)
+        self.assertIn('name="time" value="08:00"', html)
+
+    def test_picker_shows_afternoon_times_as_pm(self):
+        self.post(self.lola, "/reminders/new", medicine="Losartan", dosage="50 mg", amount="1 tablet", every_day="1",
+                  time=["20:05"], meal="", start_date="2026-12-10", end_date="", instructions="")
+        rid = re.search(r'/reminders/(\d+)/edit', self.lola.get("/reminders").get_data(as_text=True))
+        page = self.lola.get(f"/reminders/{rid.group(1)}/edit").get_data(as_text=True)
+        self.assertIn('name="time" value="20:05"', page)
+        self.assertIn('<option value="8" selected>8</option>', page)
+        self.assertIn('<option value="05" selected>05</option>', page)
+        self.assertIn('<option value="PM" selected>PM</option>', page)
+
+    def test_chat_times_use_12_hours(self):
+        import chat
+        self.assertEqual(chat.clock12("2026-12-13 14:05:09"), "2:05 PM")
+        self.assertEqual(chat.clock12("2026-12-13 00:30:00"), "12:30 AM")
+        self.assertEqual(chat.clock12("2026-12-13 12:00:00"), "12:00 PM")
+
+
 if __name__ == "__main__":
     unittest.main()

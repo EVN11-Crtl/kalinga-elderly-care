@@ -74,6 +74,14 @@ NO_NAMES = ("Your last draft named a medicine or a dose, which is not allowed. W
             "medicine, tablet or dose; for medicine, say they should ask a pharmacist, nurse or doctor.")
 
 
+def clock12(stamp):
+    try:
+        hour, minute = int(stamp[11:13]), stamp[14:16]
+    except (TypeError, ValueError):
+        return ""
+    return f"{hour % 12 or 12}:{minute} {'PM' if hour >= 12 else 'AM'}"
+
+
 def words(text):
     return set(re.findall(r"\w{3,}", text.lower()))
 
@@ -200,7 +208,7 @@ def register(app, h, assistant):
                 role = "Admin, not a doctor" if m["role"] == "admin" else (m["role"] or "").title()
                 who = "You" if mine else m["name"] + (f" · {role}" if m["sender"] == "staff" else "")
             out.append({"id": m["id"], "sender": m["sender"], "mine": mine, "who": who, "body": m["body"],
-                        "time": m["created"][11:16], "source": m["source"] or ""})
+                        "time": clock12(m["created"]), "source": m["source"] or ""})
         return out
 
     def tell(recipients, text, cid, new=False):

@@ -56,6 +56,34 @@ class PushTest(PortalBase):
         self.assertEqual(self.subscribe(self.a).status_code, 200)
         self.assertIn('data-on="1"', self.a.get("/settings").get_data(as_text=True))
 
+    def test_settings_shows_what_happened_to_the_last_message(self):
+        self.subscribe(self.a)
+        page = self.a.get("/settings").get_data(as_text=True)
+        self.assertIn("Delivery check", page)
+        self.assertIn("Last message sent to this phone: nothing yet", page)
+        self.tell("a@t.test")
+        self.assertEqual(self.db("SELECT status FROM push_log"), [(201,)])
+        page = self.a.get("/settings").get_data(as_text=True)
+        self.assertIn("accepted by the notification service", page)
+        self.assertIn("did not reach this phone", page)
+        self.assertEqual(self.a.get("/notifications/latest").status_code, 200)
+        page = self.a.get("/settings").get_data(as_text=True)
+        self.assertNotIn("did not reach this phone", page)
+        self.assertNotIn("received by this phone: nothing yet", page)
+
+    def test_a_refused_message_says_so(self):
+        self.subscribe(self.a)
+        self.sent.return_value = mock.Mock(status_code=403)
+        self.tell("a@t.test")
+        page = self.a.get("/settings").get_data(as_text=True)
+        self.assertIn("refused it", page)
+        self.assertIn("off, then on again", page)
+
+    def test_every_signed_in_page_loads_the_quiet_resubscribe_script(self):
+        page = self.a.get("/history").get_data(as_text=True)
+        self.assertIn('name="push-user"', page)
+        self.assertIn("/static/push.js", page)
+
     def test_only_real_push_services_are_accepted(self):
         for bad in ("http://fcm.googleapis.com/x", "https://127.0.0.1/x", "https://evil.example/x",
                     "https://fcm.googleapis.com.evil.example/x", "https://fcm.googleapis.com@evil.example/x",

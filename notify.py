@@ -1,4 +1,4 @@
-from flask import abort, g, redirect, render_template, url_for
+from flask import abort, g, redirect, render_template, request, url_for
 
 ENDPOINTS = {"prescription": "prescription", "lab": "lab", "certificate": "cert", "chat": "chat_view",
              "erx": "erx_view"}
@@ -113,6 +113,9 @@ def register(app, h):
     @app.route("/notifications/latest")
     @h.need()
     def notification_latest():
+        device = request.cookies.get("kalinga_push")
+        if device:
+            h.run("UPDATE push_log SET seen_at=? WHERE digest=?", h.now(), device)
         row = h.one("SELECT kind, url, text FROM notifications WHERE user_id=? AND read_at IS NULL "
                     "ORDER BY id DESC LIMIT 1", g.user["id"])
         if not row:

@@ -115,6 +115,8 @@ CREATE TABLE IF NOT EXISTS portal.push_subs(
   digest text PRIMARY KEY, endpoint text NOT NULL,
   user_id integer NOT NULL REFERENCES portal.users(id), sid text, created text);
 CREATE INDEX IF NOT EXISTS push_subs_for ON portal.push_subs(user_id);
+CREATE TABLE IF NOT EXISTS portal.push_log(
+  digest text PRIMARY KEY, sent_at text, status integer, seen_at text);
 
 CREATE UNIQUE INDEX IF NOT EXISTS one_qr_per_user ON portal.users(qr_token);
 CREATE TABLE IF NOT EXISTS portal.visits(
@@ -220,6 +222,7 @@ ALTER TABLE portal.sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE portal.reset_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE portal.login_blocks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE portal.push_subs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal.push_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE portal.email_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE portal.problem_reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE portal.page_views ENABLE ROW LEVEL SECURITY;

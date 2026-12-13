@@ -1,5 +1,4 @@
 {% extends "base.html" %}{% from "_alerts.html" import card %}{% from "_ui.html" import icon %}{% block title %}Settings{% endblock %}
-{% block head %}<script src="{{ url_for('static', filename='push.js') }}" defer></script>{% endblock %}
 {% block body %}
 <h1>Settings</h1>
 <p class="muted">Choose how Kalinga alerts you on this device.</p>
@@ -12,12 +11,23 @@
       <small data-status role="status">Checking this device…</small></div>
     <label class="switch"><input type="checkbox" role="switch" data-push-switch aria-labelledby="push-label" disabled><span class="track" aria-hidden="true"></span></label>
   </div>{% else %}<p class="muted">Phone notifications are not set up on this server yet.</p>{% endif %}
+  {% if delivery %}<div class="setting delivery" aria-label="Delivery check">
+    <div class="setting-text"><b>Delivery check</b>
+      <small>Last message sent to this phone: {{ delivery.sent }}.</small>
+      <small>Last message received by this phone: {{ delivery.seen }}.</small>
+      {% if delivery.hint %}<small class="warn">{{ delivery.hint }}</small>{% endif %}</div>
+  </div>{% endif %}
   <div class="setting" data-soundcard hidden>
     <div class="setting-text"><b id="sound-label">Alarm sound</b>
       <small>The medicine alarm rings while Kalinga is open on this device. Turn the phone volume up.</small>
       <button type="button" class="linkish" data-sound-test>Hear the alarm</button></div>
     <label class="switch"><input type="checkbox" role="switch" data-sound-switch aria-labelledby="sound-label"><span class="track" aria-hidden="true"></span></label>
   </div>
+  {% if reminder_count %}<div class="setting">
+    <div class="setting-text"><b>Phone calendar alarm</b>
+      <small>Works even when Kalinga is closed and without internet. Download the file and open it with your phone's calendar. Do this again after you change a reminder.</small>
+      <a class="linkish" data-download href="{{ url_for('reminders_calendar') }}">Download calendar alarms</a></div>
+  </div>{% endif %}
 </section>
 <section class="card settings" aria-label="Account and privacy">
   <h2>Account and privacy</h2>

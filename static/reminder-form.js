@@ -19,7 +19,7 @@
     const week = box.querySelector("[data-weekdays]");
     const out = box.querySelector("[data-summary]");
 
-    const times = () => [...rows.querySelectorAll('input[type=time]')].map(i => i.value).filter(Boolean)
+    const times = () => [...rows.querySelectorAll("input[data-timeval]")].map(i => i.value).filter(Boolean)
       .filter((v, i, all) => all.indexOf(v) === i).sort();
 
     const summary = () => {
@@ -45,19 +45,46 @@
       all.forEach(r => { r.querySelector("[data-remove-time]").hidden = all.length < 2; });
     };
 
+    const option = (value, text, chosen) => {
+      const o = document.createElement("option");
+      o.value = value; o.textContent = text; o.selected = chosen;
+      return o;
+    };
+    const select = (name, text) => {
+      const el = document.createElement("select");
+      el.setAttribute(name, ""); el.setAttribute("aria-label", text);
+      return el;
+    };
+    const readRow = (row) => {
+      const h = parseInt(row.querySelector("[data-h]").value, 10) % 12;
+      const pm = row.querySelector("[data-ap]").value === "PM";
+      return String(h + (pm ? 12 : 0)).padStart(2, "0") + ":" + row.querySelector("[data-m]").value;
+    };
     const addRow = (value) => {
+      const hour = parseInt(value.slice(0, 2), 10);
       const row = document.createElement("div");
       row.className = "timerow";
-      const input = document.createElement("input");
-      input.type = "time"; input.name = p + "time"; input.value = value; input.required = true;
-      input.setAttribute("aria-label", "Time " + (rows.children.length + 1));
+      const hidden = document.createElement("input");
+      hidden.type = "hidden"; hidden.name = p + "time"; hidden.value = value; hidden.setAttribute("data-timeval", "");
+      const clock = document.createElement("div");
+      clock.className = "clock"; clock.setAttribute("role", "group");
+      clock.setAttribute("aria-label", "Time " + (rows.children.length + 1));
+      const h = select("data-h", "Hour");
+      for (let i = 1; i <= 12; i++) h.append(option(String(i), String(i), (hour % 12 || 12) === i));
+      const colon = document.createElement("span");
+      colon.textContent = ":"; colon.setAttribute("aria-hidden", "true");
+      const m = select("data-m", "Minutes");
+      for (let i = 0; i < 60; i++) { const t = String(i).padStart(2, "0"); m.append(option(t, t, t === value.slice(3, 5))); }
+      const ap = select("data-ap", "AM or PM");
+      ap.append(option("AM", "AM", hour < 12), option("PM", "PM", hour >= 12));
+      clock.append(h, colon, m, ap);
       const remove = document.createElement("button");
       remove.type = "button"; remove.className = "secondary small"; remove.textContent = "Remove";
       remove.setAttribute("data-remove-time", "");
-      row.append(input, remove);
+      row.append(hidden, clock, remove);
       rows.append(row);
       syncRemove();
-      return input;
+      return h;
     };
 
     const setTimes = (list) => {
@@ -83,8 +110,13 @@
     });
 
     every.addEventListener("change", () => { week.hidden = every.checked; summary(); });
-    box.addEventListener("input", summary);
-    box.addEventListener("change", summary);
+    const changed = (event) => {
+      const row = event.target.closest(".timerow");
+      if (row && event.target.matches("select")) row.querySelector("[data-timeval]").value = readRow(row);
+      summary();
+    };
+    box.addEventListener("input", changed);
+    box.addEventListener("change", changed);
     syncRemove();
     summary();
   };
