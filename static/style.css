@@ -860,7 +860,6 @@ ul.feed b{font-weight:600;font-size:15px}ul.feed small{color:var(--muted);font-s
   ul.feed{padding:2px 14px}
   .notice{font-size:14px}
   footer{font-size:12.5px;padding:16px 14px}
-  .staff header{padding-block:8px}
 }
 @media(max-width:380px){.page-head .actions{grid-template-columns:1fr}.paths .tile strong{font-size:.86rem}.hero h1{font-size:1.2rem}}
 details.more>summary{width:max-content;max-width:100%;white-space:nowrap;overflow-wrap:normal!important;word-break:normal}
@@ -948,7 +947,8 @@ section.card form+h2,.card form+h2{margin-top:30px}
   .app .brand{margin-right:auto;min-width:0}
   .app header .quick{display:flex;align-items:center;gap:2px;margin:0 8px 0 4px}
   .quick a,.quick .dots{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:#fff;cursor:pointer;transition:background .2s}
-  .quick .dots .icon{width:24px;height:24px}
+  .quick .dots{margin:0}
+  .quick .icon{width:24px;height:24px}
   .quick .dots>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .menu-toggle:checked~.quick .dots{background:rgba(255,255,255,.2);color:var(--gold)}
   .menu-toggle:focus-visible~.quick .dots{outline:3px solid var(--gold);outline-offset:1px}
