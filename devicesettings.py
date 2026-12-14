@@ -84,7 +84,8 @@ def register(app, h):
                 hint = ("The message was sent but did not reach this phone. In your phone settings, allow notifications "
                         "for your browser, turn off silent mode, and set the browser's battery use to Unrestricted.")
             delivery = {"sent": sent, "seen": seen, "hint": hint}
-        return render_template("settings.html", checks=checks, delivery=delivery, reminder_count=len(mine()))
+        return render_template("settings.html", checks=checks, delivery=delivery, reminder_count=len(mine()),
+                               email_ready=h.box.mail_ready(), sms_ready=h.box.sms_ready())
 
     @app.route("/reminders/calendar.ics")
     @h.need()

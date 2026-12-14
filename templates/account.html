@@ -49,20 +49,6 @@
     <div class="actions"><button name="action" value="codes">New recovery codes</button>
     <button class="secondary" name="action" value="move">Set up another phone</button></div>
   </form>{% endif %}
-  <details class="card fold"><summary>Alerts</summary><form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
-    {% if email_ready or sms_ready %}
-      <p class="muted">Get told when something new is waiting for you. The message has no health details.</p>
-      {% if email_ready %}<label class="check"><input type="checkbox" name="email_alerts" value="1"{% if user.email_alerts %} checked{% endif %}> Email me at {{ user.email }}</label>
-      {% elif user.email_alerts %}<input type="hidden" name="email_alerts" value="1">{% endif %}
-      {% if sms_ready %}<label class="check"><input type="checkbox" name="sms_alerts" value="1"{% if user.sms_alerts %} checked{% endif %}> Text my mobile number{{ ' ' ~ user.phone if user.phone }}</label>
-      {% elif user.sms_alerts %}<input type="hidden" name="sms_alerts" value="1">{% endif %}
-      <p class="muted">Messages are sent through {{ 'an email provider' if email_ready }}{{ ' and ' if email_ready and sms_ready }}{{ 'an SMS provider (Semaphore)' if sms_ready }}, outside Kalinga.</p>
-      <button name="action" value="alerts">Save alert settings</button>
-    {% else %}
-      <p class="muted">Email and text alerts are not set up on this portal. New items still show on the bell.</p>
-    {% endif %}
-  </form></details>
-
   <div class="card"><h2>My data</h2><p class="muted">Download a copy of your information, or ask for your account to be erased.</p><p><a class="button secondary" href="{{ url_for('my_data') }}">Open My data</a></p></div>
   {% include "_install.html" %}
 </div>

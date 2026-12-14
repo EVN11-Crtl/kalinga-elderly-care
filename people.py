@@ -89,7 +89,7 @@ def register(app, h):
                     flash("Photo saved.")
                 except Exception:
                     flash("Upload a JPG or PNG photo.")
-            return redirect(url_for("account"))
+            return redirect(url_for("settings" if form.get("back") == "settings" else "account"))
         return render_template("account.html", email_ready=box.mail_ready(), sms_ready=box.sms_ready(),
                                two_factor=h.second_step_required(g.user))
 

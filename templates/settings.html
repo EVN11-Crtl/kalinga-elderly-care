@@ -29,6 +29,23 @@
       <a class="linkish" data-download href="{{ url_for('reminders_calendar') }}">Download calendar alarms</a></div>
   </div>{% endif %}
 </section>
+<section class="card settings" aria-label="Message alerts">
+  <h2>Message alerts</h2>
+  {% if email_ready or sms_ready %}
+  <form method="post" action="{{ url_for('account') }}" class="alertform"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="settings">
+    {% if email_ready %}<div class="setting">
+      <div class="setting-text"><b id="email-label">Email</b><small>Get told at {{ user.email }} when something new is waiting for you. The message has no health details.</small></div>
+      <label class="switch"><input type="checkbox" role="switch" name="email_alerts" value="1" aria-labelledby="email-label"{% if user.email_alerts %} checked{% endif %}><span class="track" aria-hidden="true"></span></label>
+    </div>{% elif user.email_alerts %}<input type="hidden" name="email_alerts" value="1">{% endif %}
+    {% if sms_ready %}<div class="setting">
+      <div class="setting-text"><b id="sms-label">Text message</b><small>Get a text at {{ user.phone or 'your mobile number' }}. Save a mobile number like 09XXXXXXXXX in Account details first.</small></div>
+      <label class="switch"><input type="checkbox" role="switch" name="sms_alerts" value="1" aria-labelledby="sms-label"{% if user.sms_alerts %} checked{% endif %}><span class="track" aria-hidden="true"></span></label>
+    </div>{% elif user.sms_alerts %}<input type="hidden" name="sms_alerts" value="1">{% endif %}
+    <p class="muted">Messages are sent through {{ 'an email provider' if email_ready }}{{ ' and ' if email_ready and sms_ready }}{{ 'an SMS provider' if sms_ready }}, outside Kalinga.</p>
+    <button name="action" value="alerts">Save alert settings</button>
+  </form>
+  {% else %}<p class="muted">Email and text alerts are not set up on this portal. New items still show on the bell.</p>{% endif %}
+</section>
 <section class="card settings" aria-label="Account and privacy">
   <h2>Account and privacy</h2>
   <ul class="settings-links">
