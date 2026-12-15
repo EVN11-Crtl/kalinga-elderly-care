@@ -1,7 +1,7 @@
 import re
 from datetime import datetime, timezone
 
-from flask import Response, g, render_template, request
+from flask import Response, g, jsonify, render_template, request
 
 import reminders
 
@@ -57,34 +57,42 @@ def register(app, h):
     def mine():
         return h.q("SELECT * FROM reminders WHERE user_id=? AND active=1 ORDER BY id", g.user["id"])
 
+    def delivery_for(device):
+        row = device and h.one("SELECT s.digest, l.sent_at, l.status, l.seen_at FROM push_subs s "
+                               "LEFT JOIN push_log l ON l.digest=s.digest WHERE s.digest=? AND s.user_id=?",
+                               device, g.user["id"])
+        if not row:
+            return {"on": False, "sent": "nothing yet", "seen": "nothing yet", "hint": None, "arrived": False}
+        sent, seen = when(row["sent_at"]), when(row["seen_at"])
+        hint = None
+        if not sent:
+            sent = "nothing yet"
+        elif row["status"] is not None and not 200 <= int(row["status"]) < 300:
+            sent += ", but the notification service refused it"
+            hint = "Turn Phone notifications off, then on again."
+        else:
+            sent += ", accepted by the notification service"
+        if not seen:
+            seen = "nothing yet"
+        arrived = bool(row["sent_at"] and row["seen_at"] and row["seen_at"] >= row["sent_at"])
+        if row["sent_at"] and not arrived and not hint:
+            hint = ("The message was sent but did not reach this phone. In your phone settings, allow notifications "
+                    "for your browser, turn off silent mode, and set the browser's battery use to Unrestricted.")
+        return {"on": True, "sent": sent, "seen": seen, "hint": hint, "arrived": arrived}
+
+    @app.route("/push/status")
+    @h.need()
+    def push_status():
+        return jsonify(delivery_for(request.cookies.get(PUSH_COOKIE)))
+
     @app.route("/settings")
     @h.need()
     def settings():
         checks = []
         if g.user["role"] == "admin":
             checks = [a for a in h.alert_list(True) if a.get("setup")]
-        delivery = None
-        device = request.cookies.get(PUSH_COOKIE)
-        row = device and h.one("SELECT s.digest, l.sent_at, l.status, l.seen_at FROM push_subs s "
-                               "LEFT JOIN push_log l ON l.digest=s.digest WHERE s.digest=? AND s.user_id=?",
-                               device, g.user["id"])
-        if row:
-            sent, seen = when(row["sent_at"]), when(row["seen_at"])
-            hint = None
-            if not sent:
-                sent = "nothing yet"
-            elif row["status"] is not None and not 200 <= int(row["status"]) < 300:
-                sent += ", but the notification service refused it"
-                hint = "Turn Phone notifications off, then on again."
-            else:
-                sent += ", accepted by the notification service"
-            if not seen:
-                seen = "nothing yet"
-            if row["sent_at"] and (not row["seen_at"] or row["seen_at"] < row["sent_at"]) and not hint:
-                hint = ("The message was sent but did not reach this phone. In your phone settings, allow notifications "
-                        "for your browser, turn off silent mode, and set the browser's battery use to Unrestricted.")
-            delivery = {"sent": sent, "seen": seen, "hint": hint}
-        return render_template("settings.html", checks=checks, delivery=delivery, reminder_count=len(mine()),
+        return render_template("settings.html", checks=checks, delivery=delivery_for(request.cookies.get(PUSH_COOKIE)),
+                               reminder_count=len(mine()),
                                email_ready=h.box.mail_ready(), sms_ready=h.box.sms_ready())
 
     @app.route("/reminders/calendar.ics")

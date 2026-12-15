@@ -1,4 +1,7 @@
-from flask import abort, g, redirect, render_template, request, url_for
+import secrets
+import time
+
+from flask import abort, g, redirect, render_template, request, session, url_for
 
 ENDPOINTS = {"prescription": "prescription", "lab": "lab", "certificate": "cert", "chat": "chat_view",
              "erx": "erx_view"}
@@ -8,6 +11,36 @@ STAFF = "SELECT id FROM users WHERE role IN ('admin','doctor','nurse') AND activ
 COLUMNS = "INSERT INTO notifications(user_id,kind,rid,url,text,is_new,created,read_at,opened_at) VALUES"
 ONE_ROW = "(?,?,?,?,?,?,?,?,?)"
 INSERT = COLUMNS + ONE_ROW
+
+
+TITLES = {"prescription": "Prescription update", "lab": "Laboratory result update",
+          "certificate": "Medical certificate update", "chat": "Health chat update", "erx": "e-Prescription update"}
+SNOOZE_MINUTES = 10
+
+
+def message(h, app, uid, device, rich):
+    tests = app.extensions.setdefault("push_tests", {})
+    if device and tests.get(device, 0) > time.time():
+        tests.pop(device, None)
+        return {"title": "Delivery check", "body": "Kalinga can reach this phone.", "url": "/settings"}
+    row = h.one("SELECT kind, url, text FROM notifications WHERE user_id=? AND read_at IS NULL "
+                "ORDER BY id DESC LIMIT 1", uid)
+    if not row:
+        return {"title": "", "body": "", "url": "/notifications"}
+    text = row["text"] or ""
+    if text.startswith("Time to take your medicine"):
+        out = {"title": "Time to take your medicine", "body": "Tap to answer.", "url": "/reminders", "dose": True}
+        ringing = h.reminder_ringing(uid) if rich else []
+        if len(ringing) == 1 and not ringing[0]["asked_by"]:
+            out.update(dose_id=ringing[0]["id"], csrf=session.setdefault("csrf", secrets.token_hex(16)),
+                       snooze=SNOOZE_MINUTES)
+        return out
+    if text.startswith("You may have missed"):
+        return {"title": "You may have missed a dose", "body": "Tap to see it.", "url": "/reminders"}
+    if "is checking on you" in text:
+        return {"title": "Check-in from Kalinga", "body": "Tap to answer.", "url": "/reminders"}
+    return {"title": TITLES.get(row["kind"], "New update from Kalinga"), "body": "Tap to open.",
+            "url": row["url"] or "/notifications"}
 
 
 def migrate(conn):
@@ -116,20 +149,7 @@ def register(app, h):
         device = request.cookies.get("kalinga_push")
         if device:
             h.run("UPDATE push_log SET seen_at=? WHERE digest=?", h.now(), device)
-        row = h.one("SELECT kind, url, text FROM notifications WHERE user_id=? AND read_at IS NULL "
-                    "ORDER BY id DESC LIMIT 1", g.user["id"])
-        if not row:
-            return {"title": "", "body": "", "url": "/notifications"}
-        text = row["text"] or ""
-        if text.startswith("Time to take your medicine"):
-            return {"title": "Time to take your medicine", "body": "Tap to answer.", "url": "/reminders", "dose": True}
-        if text.startswith("You may have missed"):
-            return {"title": "You may have missed a dose", "body": "Tap to see it.", "url": "/reminders"}
-        titles = {"prescription": "Prescription update", "lab": "Laboratory result update",
-                  "certificate": "Medical certificate update", "chat": "Health chat update",
-                  "erx": "e-Prescription update"}
-        return {"title": titles.get(row["kind"], "New update from Kalinga"), "body": "Tap to open.",
-                "url": row["url"] or "/notifications"}
+        return message(h, app, g.user["id"], device, rich=True)
 
     @app.post("/notifications/read")
     @h.need()

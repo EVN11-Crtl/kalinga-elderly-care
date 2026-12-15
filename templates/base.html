@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f6f78">
-{% if user %}<meta name="csrf" content="{{ csrf_token() }}">{% set ps = push_state() %}{% if ps %}<meta name="push-key" content="{{ ps.key }}"><meta name="push-on" content="{{ 1 if ps.on else 0 }}"><meta name="push-user" content="{{ user.id }}"><script src="{{ url_for('static', filename='push.js') }}" defer></script>{% endif %}{% endif %}
+{% if user %}<meta name="csrf" content="{{ csrf_token() }}">{% set ps = push_state() %}{% if ps %}<meta name="push-key" content="{{ ps.key }}"><meta name="push-on" content="{{ 1 if ps.on else 0 }}"><meta name="push-device" content="{{ ps.device }}"><meta name="push-user" content="{{ user.id }}"><script src="{{ url_for('static', filename='push.js') }}" defer></script>{% endif %}{% endif %}
 <link rel="preload" href="{{ url_for('static', filename='fonts/dmsans.woff') }}" as="font" type="font/woff" crossorigin>
 <meta name="description" content="{% block description %}Kalinga Elderly Care helps seniors and their families keep track of medicines, prescriptions, laboratory results and medical certificates, with a care team close by.{% endblock %}">
 {% if not user %}<link rel="canonical" href="{{ site_url() }}{{ request.path }}">

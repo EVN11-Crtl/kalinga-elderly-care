@@ -1,3 +1,4 @@
+import hmac
 import json
 import re
 import threading
@@ -13,6 +14,7 @@ from settings import PATIENT_ROLES
 STAMP = "%Y-%m-%d %H:%M:%S"
 DAY = "%Y-%m-%d"
 MISSED_AFTER = 60
+MIN_CRON_SECRET = 16
 LOOKBACK = 24
 SNOOZES = (5, 10, 15, 30)
 MOST_TIMES = 8
@@ -287,6 +289,7 @@ def register(app, h):
             return
         now = clock.now()
         start = now - timedelta(hours=LOOKBACK)
+        counts = {"announced": 0, "missed": 0}
         rows = q("SELECT r.*, u.name patient FROM reminders r JOIN users u ON u.id=r.user_id "
                  "WHERE r.active=1 AND u.active=1")
         for r in rows:
@@ -298,6 +301,7 @@ def register(app, h):
                     fresh = run("INSERT OR IGNORE INTO reminder_doses(reminder_id,user_id,due_at,status,created) "
                                 "VALUES(?,?,?,'due',?)", r["id"], r["user_id"], stamp(due), stamp(now))
                     if fresh.rowcount:
+                        counts["announced"] += 1
                         announce(r, due)
         cutoff = stamp(now - timedelta(minutes=MISSED_AFTER))
         late = q("SELECT d.id, d.user_id, d.due_at, r.medicine, r.dosage, u.name patient FROM reminder_doses d "
@@ -307,11 +311,13 @@ def register(app, h):
             done = run("UPDATE reminder_doses SET status='missed', answered_at=? WHERE id=? AND status='due'",
                        stamp(now), d["id"])
             if done.rowcount:
+                counts["missed"] += 1
                 at, what = label(d["due_at"][11:16]), what_of(d)
                 notify.send(h, [d["user_id"]], f"You may have missed your medicine: {what} at {at}.",
                             url="/reminders", include_self=True)
                 notify.send(h, admins_except(d["user_id"]), f"{d['patient']} may have missed {what} ({at}).",
                             url="/admin/reminders", include_self=True)
+        return counts
 
     def agenda(uid=None):
         now = clock.now()
@@ -564,6 +570,23 @@ def register(app, h):
                  "asked_by": d["asker"] if d["ask_open"] else "", "note": d["ask_note"] if d["ask_open"] else ""}
                 for d in rows]
 
+    @app.route("/cron/dispatch-reminders", methods=["GET"])
+    def cron_dispatch():
+        secret = app.config.get("CRON_SECRET", "")
+        if len(secret) < MIN_CRON_SECRET:
+            abort(404)
+        sent = request.args.get("token", "") or request.headers.get("X-Cron-Secret", "")
+        bearer = request.headers.get("Authorization", "")
+        if bearer.lower().startswith("bearer "):
+            sent = bearer[7:].strip()
+        key = ("cron", request.remote_addr)
+        if not hmac.compare_digest(sent.encode(), secret.encode()):
+            if not h.limits.allow(key, 10, 600):
+                return jsonify({"ok": False}), 429
+            return jsonify({"ok": False}), 403
+        counts = tick(force=True)
+        return jsonify({"ok": True, "checked": clock.now().strftime("%Y-%m-%d %I:%M:%S %p"), **counts})
+
     @app.route("/reminders/alarms")
     @h.need()
     def reminder_alarms():
@@ -647,7 +670,7 @@ def register(app, h):
         flash(f"Message sent to {u['name']}.")
         return redirect(request.form.get("back") if request.form.get("back", "").startswith("/") and not request.form.get("back", "").startswith("//") else url_for("reminders_admin"))
 
-    h.reminder_tick, h.reminder_agenda = tick, agenda
+    h.reminder_tick, h.reminder_agenda, h.reminder_ringing = tick, agenda, present
 
 
 class Ticker(threading.Thread):

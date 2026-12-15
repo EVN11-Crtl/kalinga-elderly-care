@@ -256,7 +256,8 @@ def create_app(config=None):
         SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("PORTAL_HTTPS") == "1",
         PERMANENT_SESSION_LIFETIME=timedelta(minutes=30),
-        BASE_URL=(os.environ.get("PORTAL_BASE_URL") or os.environ.get("RENDER_EXTERNAL_URL", "")).rstrip("/"))
+        BASE_URL=(os.environ.get("PORTAL_BASE_URL") or os.environ.get("RENDER_EXTERNAL_URL", "")).rstrip("/"),
+        CRON_SECRET=(os.environ.get("PORTAL_CRON_SECRET") or os.environ.get("CRON_SECRET", "")).strip())
     app.config.update(config or {})
     app.config.setdefault("REQUIRE_2FA", not app.config.get("TESTING"))
     https = app.config["SESSION_COOKIE_SECURE"]

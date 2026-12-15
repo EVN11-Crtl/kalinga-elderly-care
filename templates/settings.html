@@ -11,11 +11,13 @@
       <small data-status role="status">Checking this device…</small></div>
     <label class="switch"><input type="checkbox" role="switch" data-push-switch aria-labelledby="push-label" disabled><span class="track" aria-hidden="true"></span></label>
   </div>{% else %}<p class="muted">Phone notifications are not set up on this server yet.</p>{% endif %}
-  {% if delivery %}<div class="setting delivery" aria-label="Delivery check">
+  {% if push %}<div class="setting delivery" aria-label="Delivery check">
     <div class="setting-text"><b>Delivery check</b>
-      <small>Last message sent to this phone: {{ delivery.sent }}.</small>
-      <small>Last message received by this phone: {{ delivery.seen }}.</small>
-      {% if delivery.hint %}<small class="warn">{{ delivery.hint }}</small>{% endif %}</div>
+      <small data-delivery-sent>Last message sent to this phone: {{ delivery.sent }}.</small>
+      <small data-delivery-seen>Last message received by this phone: {{ delivery.seen }}.</small>
+      <small class="warn" data-delivery-hint{% if not delivery.hint %} hidden{% endif %}>{{ delivery.hint }}</small>
+      <button type="button" class="linkish" data-push-test{% if not delivery.on %} disabled{% endif %}>Check delivery now</button>
+      <small data-test-status role="status"></small></div>
   </div>{% endif %}
   <div class="setting" data-soundcard hidden>
     <div class="setting-text"><b id="sound-label">Alarm sound</b>

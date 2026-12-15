@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import logging
+import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -10,6 +11,8 @@ from urllib.parse import urlsplit
 
 import requests
 from flask import g, has_request_context, request
+
+import notify
 
 try:
     from cryptography.hazmat.primitives import hashes, serialization
@@ -21,6 +24,8 @@ except ImportError:
 log = logging.getLogger("portal.push")
 COOKIE = "kalinga_push"
 MOST_DEVICES = 10
+RETRY_WAIT = 2
+SAME_USER_GAP = 10
 SERVICES = ("fcm.googleapis.com", ".push.services.mozilla.com", ".push.apple.com", ".notify.windows.com")
 ORDER = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
 
@@ -83,7 +88,13 @@ def register(app, h, store, session_digest):
     signer = Signer(app.config["SECRET_KEY"]) if ec else None
     pool = None if app.config.get("TESTING") else ThreadPoolExecutor(max_workers=4)
 
+    tests = app.extensions.setdefault("push_tests", {})
+    pause = 0 if app.config.get("TESTING") else RETRY_WAIT
+
     def contact():
+        chosen = os.environ.get("PORTAL_VAPID_CONTACT", "").strip()
+        if re.fullmatch(r"mailto:[^\s@]+@[^\s@]+\.[^\s@]+|https://\S+", chosen):
+            return chosen
         address = app.config["BASE_URL"]
         if not address.startswith("https://") and has_request_context() and request.is_secure:
             address = request.url_root.rstrip("/")
@@ -93,6 +104,7 @@ def register(app, h, store, session_digest):
         con = store.connect()
         try:
             with con:
+                con.execute("DELETE FROM push_log WHERE digest=?", (device,))
                 con.execute("DELETE FROM push_subs WHERE digest=?", (device,))
         finally:
             con.close()
@@ -111,21 +123,29 @@ def register(app, h, store, session_digest):
         finally:
             con.close()
 
-    def deliver(device, endpoint, sender):
+    def attempt(endpoint, sender):
         try:
-            status = requests.post(endpoint, data=b"", timeout=10, allow_redirects=False, headers={
+            return requests.post(endpoint, data=b"", timeout=10, allow_redirects=False, headers={
                 "Authorization": signer.header(endpoint, sender), "TTL": "86400", "Urgency": "high",
                 "Topic": "update"}).status_code
-            if status in (404, 410):
-                forget(device)
         except Exception as e:
             log.warning("Push not sent: %s", type(e).__name__)
-            record(device, 0)
             return 0
+
+    def deliver(device, endpoint, sender, retry=True):
+        status = attempt(endpoint, sender)
+        if retry and (status == 0 or status == 429 or status >= 500):
+            time.sleep(pause)
+            status = attempt(endpoint, sender)
+        host = urlsplit(endpoint).netloc
+        if status in (404, 410):
+            log.info("Push subscription on %s is gone (%s). Removed it.", host, status)
+            forget(device)
+            return status
         record(device, status)
-        log.info("Push to %s answered %s", urlsplit(endpoint).netloc, status)
-        if not 200 <= status < 300:
-            log.warning("Push refused by %s: %s", urlsplit(endpoint).netloc, status)
+        log.info("Push to %s answered %s", host, status)
+        if status and not 200 <= status < 300:
+            log.warning("Push refused by %s: %s", host, status)
         return status
 
     def notify_devices(ids):
@@ -135,7 +155,7 @@ def register(app, h, store, session_digest):
             marks = ",".join("?" * len(group))
             rows = h.q("SELECT p.digest, p.endpoint, p.user_id FROM push_subs p JOIN users u ON u.id=p.user_id "
                        f"WHERE u.active=1 AND p.user_id IN ({marks})", *group)
-            due = {uid for uid in {r["user_id"] for r in rows} if h.limits.allow(("push", uid), 1, 60)}
+            due = {uid for uid in {r["user_id"] for r in rows} if h.limits.allow(("push", uid), 1, SAME_USER_GAP)}
             for r in rows:
                 if r["user_id"] in due:
                     if pool:
@@ -161,7 +181,10 @@ def register(app, h, store, session_digest):
 
     @app.context_processor
     def inject():
-        return {"push_state": lambda: {"key": signer.public, "on": bool(this_device())} if signer else None}
+        def state():
+            row = this_device()
+            return {"key": signer.public, "on": bool(row), "device": row["digest"] if row else ""}
+        return {"push_state": lambda: state() if signer else None}
 
     @app.post("/push/subscribe")
     @h.need()
@@ -197,11 +220,26 @@ def register(app, h, store, session_digest):
         if not row:
             return {"message": "Notifications are not on for this device."}, 400
         if not h.limits.allow(("push test", g.user["id"]), 5, 600):
-            return {"message": "Too many tests. Try again in 10 minutes."}, 429
-        status = deliver(row["digest"], row["endpoint"], contact())
+            return {"message": "Too many checks. Try again in 10 minutes."}, 429
+        tests[row["digest"]] = time.time() + 120
+        status = deliver(row["digest"], row["endpoint"], contact(), retry=False)
         if 200 <= status < 300:
             return {"message": "Sent. The notification should appear in a few seconds."}
+        tests.pop(row["digest"], None)
+        if status in (404, 410):
+            return {"message": "This phone's notification address has expired. Turn Phone notifications off, then on again."}, 410
         if status == 0:
             return {"message": "The server could not reach the notification service. Check its internet."}, 502
         return {"message": f"The notification service refused it (code {status}). "
                            "Turn notifications off, then on again."}, 502
+
+    @app.get("/push/message")
+    def push_message():
+        device = request.cookies.get(COOKIE, "")
+        row = device and h.limits.allow(("push message", device), 120, 600) and h.one(
+            "SELECT p.digest, p.user_id FROM push_subs p JOIN users u ON u.id=p.user_id "
+            "WHERE p.digest=? AND u.active=1", device)
+        if not row:
+            return {"title": "", "body": "", "url": "/notifications"}
+        h.run("UPDATE push_log SET seen_at=? WHERE digest=?", h.now(), device)
+        return notify.message(h, app, row["user_id"], device, rich=False)
