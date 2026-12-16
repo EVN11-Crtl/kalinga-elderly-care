@@ -53,7 +53,7 @@
     toggle.disabled = false;
     toggle.checked = isOn;
     if (probe) probe.disabled = !isOn;
-    say(isOn ? "On for this device." : "Off for this device.");
+    say("");
   };
   const post = async (path, data) => {
     const resp = await fetch(path, { method: "POST", body: new URLSearchParams({ csrf: card.dataset.csrf, ...data }) });
@@ -86,7 +86,6 @@
 
   const turnOn = async () => {
     if (await Notification.requestPermission() !== "granted") { toggle.checked = false; return say(blocked); }
-    say("Turning on…");
     let sub = await worker.pushManager.getSubscription();
     if (sub && !sameKey(sub)) { await sub.unsubscribe(); sub = null; }
     try {

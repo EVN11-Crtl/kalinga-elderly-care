@@ -57,7 +57,7 @@
     };
     const readRow = (row) => {
       const h = parseInt(row.querySelector("[data-h]").value, 10) % 12;
-      const pm = row.querySelector("[data-ap]").value === "PM";
+      const pm = row.querySelector("[data-ap]").dataset.value === "PM";
       return String(h + (pm ? 12 : 0)).padStart(2, "0") + ":" + row.querySelector("[data-m]").value;
     };
     const addRow = (value) => {
@@ -75,8 +75,15 @@
       colon.textContent = ":"; colon.setAttribute("aria-hidden", "true");
       const m = select("data-m", "Minutes");
       for (let i = 0; i < 60; i++) { const t = String(i).padStart(2, "0"); m.append(option(t, t, t === value.slice(3, 5))); }
-      const ap = select("data-ap", "AM or PM");
-      ap.append(option("AM", "AM", hour < 12), option("PM", "PM", hour >= 12));
+      const ap = document.createElement("div");
+      ap.className = "ampm"; ap.setAttribute("role", "group"); ap.setAttribute("aria-label", "AM or PM");
+      ap.setAttribute("data-ap", ""); ap.dataset.value = hour < 12 ? "AM" : "PM";
+      ["AM", "PM"].forEach(v => {
+        const b = document.createElement("button");
+        b.type = "button"; b.dataset.v = v; b.textContent = v;
+        b.setAttribute("aria-pressed", String(ap.dataset.value === v));
+        ap.append(b);
+      });
       clock.append(h, colon, m, ap);
       const remove = document.createElement("button");
       remove.type = "button"; remove.className = "secondary small"; remove.textContent = "Remove";
@@ -95,6 +102,15 @@
     box.addEventListener("click", (event) => {
       const button = event.target.closest("button");
       if (!button || !box.contains(button)) return;
+      const half = button.closest("[data-ap]");
+      if (half) {
+        half.dataset.value = button.dataset.v;
+        half.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+        const row = half.closest(".timerow");
+        row.querySelector("[data-timeval]").value = readRow(row);
+        summary();
+        return;
+      }
       if (button.hasAttribute("data-add-time")) {
         const last = times().pop() || "08:00";
         const hour = (parseInt(last.slice(0, 2), 10) + 4) % 24;

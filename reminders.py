@@ -679,7 +679,7 @@ class Ticker(threading.Thread):
         self.app, self.tick = app, tick
 
     def run(self):
-        time.sleep(15)
+        time.sleep(5)
         while True:
             try:
                 with self.app.app_context():

@@ -334,3 +334,8 @@ document.addEventListener("submit", event => {
   event.preventDefault();
   fetch(form.action + "?next=/", { credentials: "same-origin" }).then(() => form.remove(), () => form.submit());
 });
+
+document.addEventListener("change", event => {
+  const form = event.target.closest("form[data-autosave]");
+  if (form) form.requestSubmit();
+});

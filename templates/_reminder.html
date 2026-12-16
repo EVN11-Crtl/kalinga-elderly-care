@@ -5,7 +5,7 @@
     <select data-h aria-label="Hour">{% for h in range(1, 13) %}<option value="{{ h }}"{% if (h24 % 12 or 12) == h %} selected{% endif %}>{{ h }}</option>{% endfor %}</select>
     <span aria-hidden="true">:</span>
     <select data-m aria-label="Minutes">{% for x in range(60) %}<option value="{{ '%02d' % x }}"{% if m == x %} selected{% endif %}>{{ '%02d' % x }}</option>{% endfor %}</select>
-    <select data-ap aria-label="AM or PM"><option value="AM"{% if h24 < 12 %} selected{% endif %}>AM</option><option value="PM"{% if h24 >= 12 %} selected{% endif %}>PM</option></select>
+    <div class="ampm" role="group" aria-label="AM or PM" data-ap data-value="{{ 'AM' if h24 < 12 else 'PM' }}"><button type="button" data-v="AM" aria-pressed="{{ 'true' if h24 < 12 else 'false' }}">AM</button><button type="button" data-v="PM" aria-pressed="{{ 'true' if h24 >= 12 else 'false' }}">PM</button></div>
   </div>
   <button type="button" class="secondary small" data-remove-time>Remove</button></div>
 {% endmacro %}
