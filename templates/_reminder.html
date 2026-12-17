@@ -29,10 +29,10 @@
     </div>
     <p class="actions"><button type="button" class="secondary" data-add-time>{{ icon('clock') }} Add another time</button></p>
     <div class="presets" aria-label="Quick choices"><span class="muted">Quick choices:</span>
-      <button type="button" class="secondary small" data-preset="08:00">Once a day</button>
-      <button type="button" class="secondary small" data-preset="08:00,20:00">Twice a day</button>
-      <button type="button" class="secondary small" data-preset="08:00,14:00,20:00">3 times a day</button>
-      <button type="button" class="secondary small" data-preset="06:00,12:00,18:00,22:00">4 times a day</button>
+      <button type="button" class="secondary small" data-count="1">Once a day</button>
+      <button type="button" class="secondary small" data-count="2">Twice a day</button>
+      <button type="button" class="secondary small" data-count="3">3 times a day</button>
+      <button type="button" class="secondary small" data-count="4">4 times a day</button>
     </div>
     {% if c.found is defined and not c.found %}<p class="notice warn"><b>Please check the times.</b> The prescription does not say clearly when to take it{% if c.as_needed %} (it looks like “only when needed”){% endif %}. We put 8:00 AM for you. Change it to what your doctor told you.</p>{% endif %}
   </div>

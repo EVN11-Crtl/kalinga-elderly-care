@@ -94,9 +94,25 @@
       return h;
     };
 
-    const setTimes = (list) => {
-      rows.textContent = "";
-      list.forEach(addRow);
+    const clockText = (minutes) => String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+    const useCount = (count) => {
+      const all = [...rows.querySelectorAll(".timerow")];
+      all.slice(count).forEach(r => r.remove());
+      const keep = [...rows.querySelectorAll("input[data-timeval]")].map(i => i.value);
+      const first = keep[0] || "08:00";
+      const start = parseInt(first.slice(0, 2), 10) * 60 + parseInt(first.slice(3, 5), 10);
+      const taken = new Set(keep);
+      const added = [];
+      for (let i = 1; i <= count * 2 && keep.length + added.length < count; i++) {
+        const value = clockText((start + Math.round(i * 1440 / count)) % 1440);
+        if (!taken.has(value)) { taken.add(value); added.push(value); }
+      }
+      for (let i = 1; keep.length + added.length < count; i++) {
+        const value = clockText((start + i * 60) % 1440);
+        if (!taken.has(value)) { taken.add(value); added.push(value); }
+      }
+      added.forEach(addRow);
+      syncRemove();
     };
 
     box.addEventListener("click", (event) => {
@@ -119,8 +135,8 @@
       } else if (button.hasAttribute("data-remove-time")) {
         button.closest(".timerow").remove();
         syncRemove(); summary();
-      } else if (button.dataset.preset) {
-        setTimes(button.dataset.preset.split(","));
+      } else if (button.dataset.count) {
+        useCount(parseInt(button.dataset.count, 10));
         summary();
       }
     });
